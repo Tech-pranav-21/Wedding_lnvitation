@@ -1,0 +1,19 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs and temporary backups
+*.log
+*.bak
+*.tmp
+*~
+
+# Optional local tooling directories (not used by the static site)
+node_modules/

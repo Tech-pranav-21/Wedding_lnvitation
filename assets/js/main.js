@@ -1,26 +1,30 @@
 const SITE_URL="https://tech-pranav-21.github.io/Wedding_lnvitation/";
 const HERO_SRC="assets/images/couple-1-500.webp";
+/* Set to "assets/audio/family-greeting/family-greeting.mp3" once a real
+ * family-approved recording is placed in assets/audio/family-greeting/. */
+const GREETING_AUDIO=null;
+
 const GALLERY=[
  {
   src500:"assets/images/couple-1-500.webp",
   srcFull:"assets/images/couple-1.webp",
   fallback:"assets/images/couple-1.jpg",
-  caption:"A New Beginning",
-  alt:"Neha Jasud and Vikram Mahale smiling together — A New Beginning"
+  captionKey:"cap1",
+  altKey:"alt1"
  },
  {
   src500:"assets/images/couple-2-500.webp",
   srcFull:"assets/images/couple-2.webp",
   fallback:"assets/images/couple-2.jpg",
-  caption:"With love and blessings",
-  alt:"Neha Jasud and Vikram Mahale portrait — With love and blessings"
+  captionKey:"cap2",
+  altKey:"alt2"
  }
 ];
-const $=s=>document.querySelector(s),TAU=Math.PI*2;
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],TAU=Math.PI*2;
 let seed=7;const R=(a=1,b=0)=>{seed=(seed*16807)%2147483647;return b+(seed/2147483647)*(a-b)};
 const cv=(w,h,s=2)=>{const c=document.createElement('canvas');c.width=w*s;c.height=h*s;const x=c.getContext('2d');x.scale(s,s);c.w=w;c.h=h;return[c,x]};
 const ell=(x,cx,cy,rx,ry,rot,fill)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,rot,0,TAU);x.fillStyle=fill;x.fill()};
-/* cheap blur that works in every browser: shrink then enlarge */
 function soften(src,k){let c=src;const steps=[Math.sqrt(k),k];for(const f of steps){const d=document.createElement('canvas');d.width=Math.max(2,src.width/f);d.height=Math.max(2,src.height/f);const g=d.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,d.width,d.height);c=d}
  const o=document.createElement('canvas');o.width=src.width;o.height=src.height;const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);o.w=src.w;o.h=src.h;return o}
 
@@ -37,6 +41,93 @@ async function copyText(text){
  }
 }
 
+/* ---------- i18n (English / Marathi) ---------- */
+const LANG_KEY='nv_lang';
+function readSavedLang(){try{const v=localStorage.getItem(LANG_KEY);if(v==='mr'||v==='en')return v}catch(_){}return 'en'}
+let lang=readSavedLang();
+const tr=k=>{const dict=(window.I18N&&window.I18N[lang])||window.I18N.en;return dict[k]!==undefined?dict[k]:window.I18N.en[k]};
+const fmt=(str,vars)=>str.replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:'');
+const toDeva=s=>lang==='mr'?String(s).replace(/[0-9]/g,d=>'०१२३४५६७८९'[+d]):String(s);
+
+function renderHeroNames(animateInstant=false){
+ const pairs=[['#n1',tr('brideName')],['#n2',tr('groomName')]];
+ pairs.forEach(([sel,txt])=>{
+  const e=$(sel);if(!e)return;
+  e.dataset.n=txt;
+  const cls=animateInstant?' instant':'';
+  if(lang==='mr'){
+   /* Render Devanagari as a complete string to preserve conjuncts & matras */
+   e.innerHTML=`<span class="sr-only">${txt}</span><span aria-hidden="true"><span class="whole${cls}">${txt}</span></span>`;
+  }else{
+   e.innerHTML=`<span class="sr-only">${txt}</span><span aria-hidden="true">${[...txt].map(c=>`<span class="ch${cls}">${c}</span>`).join('')}</span>`;
+  }
+ });
+ const ht=$('#heroTitle');if(ht)ht.setAttribute('aria-label',tr('heroAriaLabel'));
+}
+
+let storyCar=null,festCar=null;
+function rebuildLocalizedDynamic(){
+ // Update SVG map text
+ if($('#mapYou'))$('#mapYou').textContent=tr('mapYou');
+ if($('#mapVenue'))$('#mapVenue').textContent=tr('mapVenue');
+ if($('#mapCity'))$('#mapCity').textContent=tr('mapCity');
+ if($('#mapNote'))$('#mapNote').textContent=tr('mapNote');
+ // Update scroll big day numeral
+ const dayB=$('#scT b');if(dayB)dayB.textContent=lang==='mr'?'२४':'24';
+ // Update countdown text
+ countdown();
+ // Update tassel aria label
+ const tas=$('#tas');if(tas)tas.setAttribute('aria-label',shown?tr('tasselAriaDone'):tr('tasselAriaPull'));
+ // Update loader text if ready
+ if(ready){const ls=$('#loader span');if(ls)ls.textContent=tr('tapOpen')}
+ // Update nav toggle label
+ const nt=$('#navToggle');if(nt)nt.setAttribute('aria-label',nt.getAttribute('aria-expanded')==='true'?tr('navMenuClose'):tr('navMenuOpen'));
+ // Update Wedding festivities card if mounted
+ if($('#fs .fc')){
+  const fc=$('#fs .fc');
+  const h3=fc.querySelector('h3');if(h3)h3.textContent=tr('festName');
+  const divs=fc.querySelectorAll('.details div');
+  if(divs[0])divs[0].innerHTML=`<b>${tr('festDate')}</b>`;
+  if(divs[1])divs[1].textContent=tr('festTime');
+  if(divs[2])divs[2].textContent=tr('festVenue');
+ }
+ // Update Gallery carousel & grid captions/alts
+ $$('#ps figure.ph').forEach(fig=>{
+  const idx=+fig.dataset.idx;const item=GALLERY[idx];if(!item)return;
+  const img=fig.querySelector('img'),cap=fig.querySelector('figcaption'),btn=fig.querySelector('.ph-btn');
+  if(img)img.alt=tr(item.altKey);
+  if(cap)cap.textContent=tr(item.captionKey);
+  if(btn)btn.setAttribute('aria-label',fmt(tr('viewFullAria'),{i:idx+1,cap:tr(item.captionKey)}));
+ });
+ $$('#pd button').forEach((b,i)=>b.setAttribute('aria-label',fmt(tr('slideLabel'),{i:i+1,n:GALLERY.length})));
+ $$('#gridView .eg-card').forEach(card=>{
+  const idx=+card.dataset.idx;const item=GALLERY[idx];if(!item)return;
+  const img=card.querySelector('img'),cap=card.querySelector('.eg-cap'),btn=card.querySelector('.eg-btn');
+  if(img)img.alt=tr(item.altKey);
+  if(cap)cap.textContent=tr(item.captionKey);
+  if(btn)btn.setAttribute('aria-label',fmt(tr('viewFullAria'),{i:idx+1,cap:tr(item.captionKey)}));
+ });
+ if($('#lightbox')&&$('#lightbox').open)renderLightbox();
+ // Refresh audio greeting copy
+ mountAudioGreeting();
+}
+
+function setLang(next,silent=false){
+ if(next!=='en'&&next!=='mr')return;
+ lang=next;
+ try{localStorage.setItem(LANG_KEY,lang)}catch(_){}
+ document.documentElement.lang=lang;
+ document.title=tr('pageTitle');
+ $$('[data-i18n]').forEach(el=>{el.textContent=tr(el.dataset.i18n)});
+ $$('[data-i18n-html]').forEach(el=>{el.innerHTML=tr(el.dataset.i18nHtml)});
+ $$('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',tr(el.dataset.i18nAria))});
+ $$('[data-i18n-alt]').forEach(el=>{el.setAttribute('alt',tr(el.dataset.i18nAlt))});
+ $$('.lang-btn').forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+ renderHeroNames(opened||reduceMotion.matches);
+ rebuildLocalizedDynamic();
+ if(!silent)announce(lang==='mr'?'भाषा मराठी निवडली आहे.':'Language changed to English.');
+}
+
 /* ---------- flowers ---------- */
 function rose(r){const[c,x]=cv(r*2,r*2);x.translate(r,r);ell(x,1,3,r*.95,r*.95,0,'rgba(120,95,60,.14)');
  for(let ring=0;ring<5;ring++){const n=ring<2?6:5,rr=r*(1-ring*.17),off=ring*.7;
@@ -45,7 +136,6 @@ function rose(r){const[c,x]=cv(r*2,r*2);x.translate(r,r);ell(x,1,3,r*.95,r*.95,0
  for(let i=0;i<4;i++){x.beginPath();x.arc(0,0,r*.05*(i+1),i*1.7,i*1.7+4);x.strokeStyle='#c9ab72';x.lineWidth=1;x.stroke()}return c}
 function jas(r){const[c,x]=cv(r*2,r*2);x.translate(r,r);for(let i=0;i<6;i++){x.save();x.rotate(i*TAU/6);ell(x,r*.55,0,r*.45,r*.22,0,'#fffdf6');x.strokeStyle='rgba(150,135,95,.55)';x.lineWidth=.6;x.stroke();x.restore()}ell(x,0,0,r*.17,r*.17,0,'#e8c25a');return c}
 function leaf(x,px,py,a,len,col){x.save();x.translate(px,py);x.rotate(a);x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(len*.5,-len*.38,len,0);x.quadraticCurveTo(len*.5,len*.38,0,0);x.fillStyle=col;x.fill();x.beginPath();x.moveTo(0,0);x.lineTo(len*.9,0);x.strokeStyle='rgba(255,255,230,.45)';x.lineWidth=.8;x.stroke();x.restore()}
-/* spray growing from the top-left corner */
 function spray(size,roses){const[c,x]=cv(size,size);const put=(f,px,py)=>x.drawImage(f,px-f.w/2,py-f.h/2,f.w,f.h);
  for(const[ex,ey] of[[.92,.2],[.22,.92],[.62,.55]]){x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(size*ex*.6,size*ey*.2,size*ex,size*ey);x.strokeStyle='#4d7a5e';x.lineWidth=1.6;x.stroke();
   for(let t=.2;t<1;t+=.13){const px=2*(1-t)*t*size*ex*.6+t*t*size*ex,py=2*(1-t)*t*size*ey*.2+t*t*size*ey,a=Math.atan2(ey,ex);leaf(x,px,py,a+(R()>.5?1:-1)*R(1.2,.6),R(size*.15,size*.08),R()>.5?'#3f7358':'#6f9a78');
@@ -83,6 +173,66 @@ function buildOpen(){
 const onOpenMove=e=>{if(!$('#open')||reduceMotion.matches)return;const dx=e.clientX/innerWidth-.5,dy=e.clientY/innerHeight-.5;$('#back').style.transform=`translate(${dx*-14}px,${dy*-14}px)`;$('#front').style.transform=`translate(${dx*26}px,${dy*26}px)`};
 addEventListener('pointermove',onOpenMove);
 
+/* ---------- ambient gold dust motes ---------- */
+function buildMotes(){
+ const host=$('#motes');if(!host||reduceMotion.matches)return;
+ for(let i=0;i<10;i++){
+  const m=document.createElement('span');m.className='mote';
+  const sz=R(8,4);
+  m.style.cssText=`left:${R(96,2)}%;bottom:-20px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;--dx:${R(40,-40).toFixed(1)}px;animation-duration:${R(24,14).toFixed(1)}s;animation-delay:${-R(22).toFixed(1)}s`;
+  host.appendChild(m);
+ }
+}
+
+/* ---------- sticky navigation ---------- */
+function initNav(){
+ const toggle=$('#navToggle'),drawer=$('#navDrawer');
+ const closeDrawer=(restore=false)=>{
+  if(!drawer||drawer.hidden)return;
+  drawer.hidden=true;
+  toggle.setAttribute('aria-expanded','false');
+  toggle.setAttribute('aria-label',tr('navMenuOpen'));
+  if(restore)toggle.focus({preventScroll:true});
+ };
+ toggle.addEventListener('click',()=>{
+  const open=drawer.hidden;
+  drawer.hidden=!open;
+  toggle.setAttribute('aria-expanded',open?'true':'false');
+  toggle.setAttribute('aria-label',open?tr('navMenuClose'):tr('navMenuOpen'));
+  if(open){const first=drawer.querySelector('a');if(first)first.focus({preventScroll:true})}
+ });
+ drawer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDrawer(true)}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden)closeDrawer(true)});
+ document.addEventListener('click',e=>{if(!drawer.hidden&&!$('#navWrap').contains(e.target))closeDrawer(false)});
+
+ $$('#navWrap a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+   const id=a.getAttribute('href').slice(1);
+   const target=document.getElementById(id);
+   if(!target)return;
+   e.preventDefault();
+   closeDrawer(false);
+   target.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});
+   history.replaceState(null,'','#'+id);
+  });
+ });
+
+ // Active section tracking
+ const navIds=['hero','save','story','loc','families','guest','share'];
+ const setActive=id=>{
+  $$('#navWrap [data-nav]').forEach(a=>{
+   if(a.dataset.nav===id)a.setAttribute('aria-current','location');
+   else a.removeAttribute('aria-current');
+  });
+ };
+ const navObs=new IntersectionObserver(es=>{
+  const vis=es.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio);
+  if(vis[0])setActive(vis[0].target.id);
+ },{rootMargin:'-30% 0px -55% 0px',threshold:[0,.2,.5]});
+ navIds.forEach(id=>{const el=document.getElementById(id);if(el)navObs.observe(el)});
+ setActive('hero');
+}
+
 /* ---------- Mughal arch outline ---------- */
 function archPath(w,h,a){const P=[[0,a],[0,a*.42],[w*.27,a*.34],[w/2,0]],B=t=>{const u=1-t;return[0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k])};
  const L=[0,.25,.5,.75,1].map(B),cps=[];for(let i=0;i<4;i++){const[x0,y0]=L[i],[x1,y1]=L[i+1],dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);cps.push([(x0+x1)/2+dy/l*l*.2,(y0+y1)/2-dx/l*l*.2])}
@@ -93,7 +243,7 @@ function layoutHero(){document.documentElement.style.setProperty('--vh',innerHei
  $('#archClip').style.clipPath=$('#archClip').style.webkitClipPath=`path('${archPath(w,h,w*.34)}')`;
  $('#archLine').innerHTML=`<path d="${archPath(w,h,w*.34)}" fill="none" stroke="#b8892f" stroke-width="2"/><g transform="translate(6 7)"><path d="${archPath(w-12,h-13,w*.33)}" fill="none" stroke="#b8892f" stroke-width=".8"/></g>`}
 
-/* ---------- wedding ceremony scene (painted once) ---------- */
+/* ---------- wedding ceremony scene ---------- */
 function garden(x,w,h,sky){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,sky[0]);g.addColorStop(1,sky[1]);x.fillStyle=g;x.fillRect(0,0,w,h);
  x.fillStyle='rgba(255,252,240,.75)';for(let i=-20;i<w;i+=62){x.beginPath();x.moveTo(i,h*.82);x.lineTo(i,h*.52);x.bezierCurveTo(i,h*.36,i+22,h*.36,i+27,h*.28);x.bezierCurveTo(i+32,h*.36,i+54,h*.36,i+54,h*.52);x.lineTo(i+54,h*.82);x.lineTo(i+44,h*.82);x.lineTo(i+44,h*.55);x.quadraticCurveTo(i+27,h*.38,i+10,h*.55);x.lineTo(i+10,h*.82);x.fill()}
  for(const px of[20,w-20]){ell(x,px,h*.62,13,52,0,'#3f7358');ell(x,px,h*.55,8,40,0,'#568a6b')}
@@ -130,7 +280,7 @@ function carousel(stage,dots,items,make,spread,label){
   [...dots.children].forEach((b,i)=>{const on=i===activeIdx;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
  }
  if(n>1){
-  items.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Show slide ${i+1} of ${n}`);b.onclick=()=>{pos+=i-((pos%n)+n)%n;draw()};dots.appendChild(b)});
+  items.forEach((_,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',fmt(tr('slideLabel'),{i:i+1,n}));b.onclick=()=>{pos+=i-((pos%n)+n)%n;draw()};dots.appendChild(b)});
   let x0=null,moved=false;
   stage.addEventListener('pointerdown',e=>{x0=e.clientX;moved=false});
   stage.addEventListener('pointermove',e=>{if(x0!==null&&Math.abs(e.clientX-x0)>10)moved=true});
@@ -143,24 +293,74 @@ function carousel(stage,dots,items,make,spread,label){
  return{next(){if(n>1){pos++;draw()}},prev(){if(n>1){pos--;draw()}}}
 }
 
-const FUN=[{n:'Wedding',t:'Pheras · 3:00 PM IST',paint:scWed,
- ico:'<path class="flick" d="M20 3C31 17 33 25 28 31C23 36 14 35 11 29C8 22 17 17 20 3Z" fill="#e8591a"/><path class="flick" d="M20 17C27 25 25 32 20 32C15 32 13 26 20 17Z" fill="#ffd44a"/><path d="M8 33h24l-4 6H12z" fill="#8a4b2a"/>'}];
+const FUN=[{paint:scWed,ico:'<path class="flick" d="M20 3C31 17 33 25 28 31C23 36 14 35 11 29C8 22 17 17 20 3Z" fill="#e8591a"/><path class="flick" d="M20 17C27 25 25 32 20 32C15 32 13 26 20 17Z" fill="#ffd44a"/><path d="M8 33h24l-4 6H12z" fill="#8a4b2a"/>'}];
 function funCard(f){const el=document.createElement('article');el.className='fc';const w=268,h=462;
  let[s,x]=cv(w,232);f.paint(x,w,232);const soft=soften(s,1.7);soft.className='sc';soft.setAttribute('aria-hidden','true');
  const fade=soft.getContext('2d'),g=fade.createLinearGradient(0,soft.height*.62,0,soft.height);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');fade.globalCompositeOperation='destination-out';fade.fillStyle=g;fade.fillRect(0,0,soft.width,soft.height);
- const[fr,fx]=cv(w,h,1);fx.fillStyle='#fbf7ee';fx.fillRect(0,0,w,h);fx.drawImage(soft,0,0,w,232);fx.fillStyle='#0b5d4b';fx.font='700 36px "Cormorant Garamond",SerifFB,serif';fx.textAlign='center';fx.fillText(f.n,w/2,296);
+ const[fr,fx]=cv(w,h,1);fx.fillStyle='#fbf7ee';fx.fillRect(0,0,w,h);fx.drawImage(soft,0,0,w,232);fx.fillStyle='#0b5d4b';fx.font='700 36px "Cormorant Garamond",SerifFB,serif';fx.textAlign='center';fx.fillText(tr('festName'),w/2,296);
  const frost=soften(fr,9),o=frost.getContext('2d');o.fillStyle='rgba(251,247,238,.28)';o.fillRect(0,0,w,h);frost.className='frost';frost.setAttribute('aria-hidden','true');
- el.innerHTML=`<div class="shape" style="clip-path:path('${archPath(w,h,88)}');-webkit-clip-path:path('${archPath(w,h,88)}')"><div class="body"><div class="ico"><svg aria-hidden="true" viewBox="0 0 40 40">${f.ico}</svg></div><h3>${f.n}</h3><div class="details"><div><b>Sunday, 24 January 2027</b></div><div>${f.t}</div><div>Mayur Lawns, Shirur</div></div></div></div><svg aria-hidden="true" class="edge">${edge(w,h,88,'#0b5d4b')}</svg>`;
+ el.innerHTML=`<div class="shape" style="clip-path:path('${archPath(w,h,88)}');-webkit-clip-path:path('${archPath(w,h,88)}')"><div class="body"><div class="ico"><svg aria-hidden="true" viewBox="0 0 40 40">${f.ico}</svg></div><h3>${tr('festName')}</h3><div class="details"><div><b>${tr('festDate')}</b></div><div>${tr('festTime')}</div><div>${tr('festVenue')}</div></div></div></div><svg aria-hidden="true" class="edge">${edge(w,h,88,'#0b5d4b')}</svg>`;
  const sh=el.querySelector('.shape');sh.prepend(soft);sh.appendChild(frost);return el}
 
 function photoCard(item,i){
- const el=document.createElement('figure');el.className='ph';const d=archPath(250,360,86);
- el.innerHTML=`<button type="button" class="ph-btn" aria-label="View photo ${i+1} full screen: ${item.caption}"><div class="shape loading" style="clip-path:path('${d}');-webkit-clip-path:path('${d}')"><picture><source type="image/webp" srcset="${item.src500} 500w, ${item.srcFull} 900w" sizes="250px"><img src="${item.fallback}" alt="${item.alt}" width="250" height="360" loading="lazy" decoding="async" draggable="false"></picture><div class="frost" style="background:rgba(251,247,238,.62)" aria-hidden="true"></div></div><svg aria-hidden="true" class="edge">${edge(250,360,86,'#b8892f')}</svg></button><figcaption>${item.caption}</figcaption>`;
+ const el=document.createElement('figure');el.className='ph';el.dataset.idx=i;const d=archPath(250,360,86);
+ const cap=tr(item.captionKey),alt=tr(item.altKey);
+ el.innerHTML=`<button type="button" class="ph-btn" aria-label="${fmt(tr('viewFullAria'),{i:i+1,cap})}"><div class="shape loading" style="clip-path:path('${d}');-webkit-clip-path:path('${d}')"><picture><source type="image/webp" srcset="${item.src500} 500w, ${item.srcFull} 900w" sizes="250px"><img src="${item.fallback}" alt="${alt}" width="250" height="360" loading="lazy" decoding="async" draggable="false"></picture><div class="frost" style="background:rgba(251,247,238,.62)" aria-hidden="true"></div></div><svg aria-hidden="true" class="edge">${edge(250,360,86,'#b8892f')}</svg></button><figcaption>${cap}</figcaption>`;
  const img=el.querySelector('img'),sh=el.querySelector('.shape'),btn=el.querySelector('.ph-btn');
  if(img.complete&&img.naturalWidth>0)sh.classList.remove('loading');
  else{img.addEventListener('load',()=>sh.classList.remove('loading'),{once:true});img.addEventListener('error',()=>sh.classList.remove('loading'),{once:true})}
  btn.addEventListener('click',()=>{if($('#ps')._wasDrag&&$('#ps')._wasDrag())return;openLightbox(i,btn)});
  return el
+}
+
+function buildEditorialGrid(){
+ const g=$('#gridView');if(!g)return;
+ g.innerHTML='';
+ GALLERY.forEach((item,i)=>{
+  const cap=tr(item.captionKey),alt=tr(item.altKey);
+  const fig=document.createElement('figure');fig.className='eg-card';fig.dataset.idx=i;
+  fig.innerHTML=`<button type="button" class="eg-btn" aria-label="${fmt(tr('viewFullAria'),{i:i+1,cap})}"><picture><source type="image/webp" srcset="${item.src500} 500w, ${item.srcFull} 900w" sizes="(max-width:430px) 46vw, 200px"><img src="${item.fallback}" alt="${alt}" width="200" height="300" loading="lazy" decoding="async"></picture></button><figcaption class="eg-cap">${cap}</figcaption>`;
+  const btn=fig.querySelector('.eg-btn');
+  btn.addEventListener('click',()=>openLightbox(i,btn));
+  g.appendChild(fig);
+ });
+}
+
+function initGalleryToggle(){
+ const ba=$('#viewArch'),bg=$('#viewGrid'),av=$('#archView'),gv=$('#gridView');
+ const setView=mode=>{
+  const isGrid=mode==='grid';
+  av.hidden=isGrid;gv.hidden=!isGrid;
+  ba.classList.toggle('on',!isGrid);ba.setAttribute('aria-pressed',!isGrid?'true':'false');
+  bg.classList.toggle('on',isGrid);bg.setAttribute('aria-pressed',isGrid?'true':'false');
+ };
+ ba.addEventListener('click',()=>setView('arch'));
+ bg.addEventListener('click',()=>setView('grid'));
+}
+
+/* ---------- optional family voice greeting ---------- */
+function mountAudioGreeting(){
+ const host=$('#audioBody');if(!host)return;
+ if(!GREETING_AUDIO){
+  host.innerHTML=`<div class="audio-fallback"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg><p>${tr('audioPending')}</p></div>`;
+  return;
+ }
+ const prevAudio=host.querySelector('audio');
+ if(prevAudio){
+  const btn=host.querySelector('.audio-play');
+  if(btn)btn.setAttribute('aria-label',prevAudio.paused?tr('audioPlay'):tr('audioPause'));
+  const seek=host.querySelector('.audio-seek');if(seek)seek.setAttribute('aria-label',tr('audioSeek'));
+  const sub=host.querySelector('.audio-sub');if(sub)sub.textContent=tr('audioSubReady');
+  return;
+ }
+ host.innerHTML=`<div class="audio-ui"><div class="audio-controls"><button type="button" class="audio-play" id="audioPlay" aria-label="${tr('audioPlay')}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button><input type="range" class="audio-seek" id="audioSeek" min="0" max="100" value="0" aria-label="${tr('audioSeek')}"><span class="audio-time" id="audioTime">0:00</span></div><p class="audio-sub">${tr('audioSubReady')}</p><audio id="greetAudio" preload="none" src="${GREETING_AUDIO}"></audio></div>`;
+ const au=$('#greetAudio'),playBtn=$('#audioPlay'),seek=$('#audioSeek'),timeEl=$('#audioTime');
+ const fmtT=s=>{if(!isFinite(s))return'0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return`${m}:${String(sec).padStart(2,'0')}`};
+ const syncIcon=()=>{const paused=au.paused;playBtn.setAttribute('aria-label',paused?tr('audioPlay'):tr('audioPause'));playBtn.innerHTML=paused?'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
+ playBtn.addEventListener('click',()=>{if(au.paused)au.play().catch(()=>{});else au.pause()});
+ au.addEventListener('play',syncIcon);au.addEventListener('pause',syncIcon);au.addEventListener('ended',syncIcon);
+ au.addEventListener('timeupdate',()=>{if(au.duration){seek.value=(au.currentTime/au.duration)*100;timeEl.textContent=fmtT(au.currentTime)}});
+ seek.addEventListener('input',()=>{if(au.duration)au.currentTime=(seek.value/100)*au.duration});
 }
 
 /* ---------- accessible full-screen lightbox ---------- */
@@ -170,9 +370,9 @@ function renderLightbox(){
  frame.classList.add('loading');
  src.srcset=`${item.srcFull} 900w, ${item.src500} 500w`;
  img.src=item.fallback;
- img.alt=item.alt;
- $('#lbCap').textContent=item.caption;
- $('#lbCount').textContent=`${lbIdx+1} / ${GALLERY.length}`;
+ img.alt=tr(item.altKey);
+ $('#lbCap').textContent=tr(item.captionKey);
+ $('#lbCount').textContent=`${toDeva(lbIdx+1)} / ${toDeva(GALLERY.length)}`;
  if(img.complete&&img.naturalWidth>0)frame.classList.remove('loading');
 }
 function openLightbox(idx,trigger){
@@ -182,10 +382,10 @@ function openLightbox(idx,trigger){
  renderLightbox();
  if(!dlg.open)dlg.showModal();
  $('#lbClose').focus({preventScroll:true});
- announce(`Opened photo ${lbIdx+1} of ${GALLERY.length}: ${GALLERY[lbIdx].caption}`);
+ announce(`${lbIdx+1} / ${GALLERY.length}: ${tr(GALLERY[lbIdx].captionKey)}`);
 }
 function closeLightbox(){const dlg=$('#lightbox');if(dlg&&dlg.open)dlg.close()}
-function stepLightbox(dir){lbIdx=((lbIdx+dir)%GALLERY.length+GALLERY.length)%GALLERY.length;renderLightbox();announce(`Photo ${lbIdx+1} of ${GALLERY.length}: ${GALLERY[lbIdx].caption}`)}
+function stepLightbox(dir){lbIdx=((lbIdx+dir)%GALLERY.length+GALLERY.length)%GALLERY.length;renderLightbox();announce(`${lbIdx+1} / ${GALLERY.length}: ${tr(GALLERY[lbIdx].captionKey)}`)}
 function initLightbox(){
  const dlg=$('#lightbox'),img=$('#lbImg'),frame=$('#lbFrame');if(!dlg)return;
  img.addEventListener('load',()=>frame.classList.remove('loading'));
@@ -225,10 +425,10 @@ function buildScroll(){const c=$('#sc'),w=$('#clip').clientWidth,h=320;if(!w)ret
  for(let py=34;py<h-30;py+=16)for(const px of[15,w-15]){x.beginPath();x.arc(px,py,4.5,-Math.PI/2,Math.PI/2,px>w/2);x.stroke()}
  const s=spray(86,false);[[2,6,0],[w-2,6,90],[w-2,h-6,180],[2,h-6,270]].forEach(([px,py,a])=>{x.save();x.translate(px,py);x.rotate(a*Math.PI/180);x.drawImage(s,0,0,86,86);x.restore()})}
 let shown=false,pulled=0;
-function setScroll(p,anim){const tr=anim&&!reduceMotion.matches?'transform 1.6s cubic-bezier(.3,.7,.2,1)':'none',y=(p-1)*320;
- for(const[s,v] of[['#clip',y],['#paper',-y],['#roll',p*312],['#tas',p*312+14]]){const e=$(s);e.style.transition=tr;e.style.transform=`translateY(${v}px)`}
+function setScroll(p,anim){const trs=anim&&!reduceMotion.matches?'transform 1.6s cubic-bezier(.3,.7,.2,1)':'none',y=(p-1)*320;
+ for(const[s,v] of[['#clip',y],['#paper',-y],['#roll',p*312],['#tas',p*312+14]]){const e=$(s);e.style.transition=trs;e.style.transform=`translateY(${v}px)`}
  $('#pullTxt').style.opacity=p>.02?0:1;$('#hand').style.display=p>.02?'none':''}
-function reveal(){if(shown)return;shown=true;const t=$('#tas');t.setAttribute('aria-expanded','true');t.setAttribute('aria-label','Date revealed');t.disabled=true;setScroll(1,true);announce('Date revealed: Sunday, 24 January 2027, Pheras at 3:00 PM IST.');if(!reduceMotion.matches)setTimeout(()=>burst($('#rodw')),1100)}
+function reveal(){if(shown)return;shown=true;const t=$('#tas');t.setAttribute('aria-expanded','true');t.setAttribute('aria-label',tr('tasselAriaDone'));t.disabled=true;setScroll(1,true);announce(tr('tasselAnnounce'));if(!reduceMotion.matches)setTimeout(()=>burst($('#rodw')),1100)}
 function dragScroll(){
  const t=$('#tas');let y0=null;
  t.addEventListener('pointerdown',e=>{if(shown)return;y0=e.clientY;pulled=0;try{t.setPointerCapture(e.pointerId)}catch(_){}});
@@ -243,52 +443,43 @@ function dragScroll(){
 let cdTimer=null;
 function countdown(){
  let s=Math.max(0,Math.floor((Date.parse('2027-01-24T15:00:00+05:30')-Date.now())/1000));
- if(!s){$('#cd').textContent='The celebration has begun';if(cdTimer){clearInterval(cdTimer);cdTimer=null}return}
+ const el=$('#cd');if(!el)return;
+ if(!s){el.textContent=tr('cdDone');if(cdTimer){clearInterval(cdTimer);cdTimer=null}return}
  const v=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60];
- $('#cd').innerHTML=v.map((n,i)=>`<div>${String(n).padStart(2,'0')}<span>${['days','hrs','min','sec'][i]}</span></div>`).join('<i>·</i>')
+ const units=tr('cdUnits');
+ el.innerHTML=v.map((n,i)=>`<div>${toDeva(String(n).padStart(2,'0'))}<span>${units[i]}</span></div>`).join('<i>·</i>')
 }
 
 /* ---------- share & downloadable poster ---------- */
 async function shareInvitation(){
  const msgEl=$('#shareMsg');
- const data={
-  title:'Neha & Vikram Wedding Invitation',
-  text:'Two families, one beautiful union. Join Neha Jasud and Vikram Mahale on Sunday, 24 January 2027 · Pheras at 3:00 PM IST · Mayur Lawns, Shirur.',
-  url:SITE_URL
- };
+ const data={title:tr('pageTitle'),text:tr('shareText'),url:SITE_URL};
  if(navigator.share){
-  try{await navigator.share(data);showMsg(msgEl,'Shared successfully');announce('Invitation shared.');return}
+  try{await navigator.share(data);showMsg(msgEl,tr('shareOk'));announce(tr('shareOk'));return}
   catch(e){if(e&&e.name==='AbortError')return}
  }
  const ok=await copyText(`${data.text}\n${SITE_URL}`);
- const msg=ok?'Invitation link copied for sharing':'Copy the link above to share';
+ const msg=ok?tr('shareCopied'):tr('shareFail');
  showMsg(msgEl,msg);announce(msg);
 }
 function loadImage(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
 async function downloadPoster(){
  const btn=$('#posterBtn'),msgEl=$('#shareMsg');
- btn.disabled=true;btn.textContent='Creating…';
+ btn.disabled=true;btn.textContent=tr('posterCreating');
  try{
   const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  // Background ivory + subtle radial warmth
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#fdfaf2');bg.addColorStop(.5,'#fbf7ee');bg.addColorStop(1,'#f2e9d6');x.fillStyle=bg;x.fillRect(0,0,W,H);
-  // Outer emerald & antique gold border
   x.strokeStyle='#0b5d4b';x.lineWidth=16;x.strokeRect(36,36,W-72,H-72);
   x.strokeStyle='#b8892f';x.lineWidth=4;x.strokeRect(58,58,W-116,H-116);
-  // Corner jasmine sprays
   const sp=spray(220,true);
   [[58,58,0],[W-58,58,90],[W-58,H-58,180],[58,H-58,270]].forEach(([px,py,ang])=>{x.save();x.translate(px,py);x.rotate(ang*Math.PI/180);x.drawImage(sp,0,0,220,220);x.restore()});
-  // Header label
   x.textAlign='center';x.fillStyle='#80601f';x.font='700 28px Lato,LatoFB,sans-serif';x.fillText('TWO FAMILIES, ONE BEAUTIFUL UNION',W/2,190);
-  // Names
   x.fillStyle='#0b5d4b';x.font='700 98px "Cormorant Garamond",SerifFB,serif';x.fillText('Neha Jasud',W/2,318);
   x.fillStyle='#8c651d';x.font='italic 500 68px "Cormorant Garamond",SerifFB,serif';x.fillText('&',W/2,390);
   x.fillStyle='#0b5d4b';x.font='700 98px "Cormorant Garamond",SerifFB,serif';x.fillText('Vikram Mahale',W/2,478);
-  // Parents
   x.fillStyle='#4d3f2b';x.font='italic 500 32px "Cormorant Garamond",SerifFB,serif';
   x.fillText('Neha · Daughter of Vitthal & Meera Jasud',W/2,542);
   x.fillText('Vikram · Son of Vilas & Manisha Mahale',W/2,588);
-  // Genuine couple photo inside Mughal arch frame
   const im=await loadImage(GALLERY[0].srcFull)||await loadImage(GALLERY[0].fallback);
   if(im){
    const pw=540,ph=740,px=(W-pw)/2,py=640;
@@ -299,11 +490,9 @@ async function downloadPoster(){
    x.restore();
    x.save();x.translate(px,py);x.strokeStyle='#b8892f';x.lineWidth=8;x.stroke(p);x.strokeStyle='#0b5d4b';x.lineWidth=2;x.stroke(p);x.restore();
   }
-  // Event details
   x.fillStyle='#0b5d4b';x.font='700 48px "Cormorant Garamond",SerifFB,serif';x.fillText('Sunday, 24 January 2027',W/2,1455);
   x.fillStyle='#8c651d';x.font='700 34px Lato,LatoFB,sans-serif';x.fillText('PHERAS · 3:00 PM IST',W/2,1508);
   x.fillStyle='#3a3127';x.font='600 40px "Cormorant Garamond",SerifFB,serif';x.fillText('Mayur Lawns, Shirur',W/2,1566);
-  // QR code (local PNG)
   const qr=await loadImage('assets/icons/invite-qr.png');
   if(qr){
    const qs=190,qx=(W-qs)/2,qy=1608;
@@ -314,11 +503,11 @@ async function downloadPoster(){
   x.fillStyle='#6d5a36';x.font='400 22px Lato,LatoFB,sans-serif';x.fillText('With love, the Jasud & Mahale families',W/2,1842);
   const url=c.toDataURL('image/png');
   const a=document.createElement('a');a.href=url;a.download='neha-vikram-wedding-poster.png';document.body.appendChild(a);a.click();a.remove();
-  showMsg(msgEl,'Poster downloaded');announce('Wedding invitation poster downloaded.');
+  showMsg(msgEl,tr('posterDone'));announce(tr('posterDone'));
  }catch(e){
-  showMsg(msgEl,'Could not create poster in this browser');announce('Could not create poster.');
+  showMsg(msgEl,tr('posterFail'));announce(tr('posterFail'));
  }finally{
-  btn.disabled=false;btn.textContent='Download poster';
+  btn.disabled=false;btn.textContent=tr('posterBtn');
  }
 }
 
@@ -339,17 +528,30 @@ function loop(t){if(!opened||document.hidden||reduceMotion.matches){rafId=null;r
  for(const l of lans){l.v+=(-l.a*14-l.v*1.4)*dt+dy*(l.i?-.7:.7);l.a=Math.max(-22,Math.min(22,l.a+l.v*dt));l.el.style.transform=`rotate(${(l.a+Math.sin(t/900+l.i*2)*2.2).toFixed(2)}deg)`}
  for(const[el,r] of corners)el.style.transform=`translate3d(0,${(Math.sin(y/260)*r*700).toFixed(1)}px,0)`;
  rafId=requestAnimationFrame(loop)}
-function syncLoop(){if(opened&&!document.hidden&&!reduceMotion.matches){if(rafId===null){lastT=0;lastY=scrollY;rafId=requestAnimationFrame(loop)}}else if(rafId!==null){cancelAnimationFrame(rafId);rafId=null}}
+function syncLoop(){
+ document.body.classList.toggle('tab-hidden',document.hidden);
+ if(opened&&!document.hidden&&!reduceMotion.matches){if(rafId===null){lastT=0;lastY=scrollY;rafId=requestAnimationFrame(loop)}}
+ else if(rafId!==null){cancelAnimationFrame(rafId);rafId=null}
+}
 document.addEventListener('visibilitychange',syncLoop);
 reduceMotion.addEventListener('change',syncLoop);
 
 /* ---------- sequence ---------- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const show=s=>$(s).classList.add('in');
-async function typeName(id){const e=$(id),chs=e.querySelectorAll('.ch');if(reduceMotion.matches){chs.forEach(s=>s.classList.add('on'));return}for(const s of chs){s.classList.add('on');await wait(80)}await wait(300)}
-async function intro(){if(reduceMotion.matches){['#medal','.tf','#p1','#amp','#p2','#inv','#when','#down'].forEach(show);document.querySelectorAll('.name .ch').forEach(s=>s.classList.add('on'));return}show('#medal');await wait(250);show('.tf');await wait(500);await typeName('#n1');show('#p1');await wait(400);show('#amp');await wait(400);await typeName('#n2');show('#p2');await wait(450);show('#inv');await wait(350);show('#when');await wait(450);show('#down')}
+async function typeName(id){
+ const e=$(id);
+ const whole=e.querySelector('.whole');
+ if(whole){whole.classList.add('on');if(!reduceMotion.matches)await wait(450);return}
+ const chs=e.querySelectorAll('.ch');
+ if(reduceMotion.matches){chs.forEach(s=>s.classList.add('on'));return}
+ for(const s of chs){s.classList.add('on');await wait(80)}
+ await wait(300);
+}
+async function intro(){if(reduceMotion.matches){['#medal','.tf','#p1','#amp','#p2','#inv','#when','#down'].forEach(show);$$('.name .ch,.name .whole').forEach(s=>s.classList.add('on'));return}show('#medal');await wait(250);show('.tf');await wait(500);await typeName('#n1');show('#p1');await wait(400);show('#amp');await wait(400);await typeName('#n2');show('#p2');await wait(450);show('#inv');await wait(350);show('#when');await wait(450);show('#down')}
 async function openBox(){if(!ready||opened)return;opened=true;removeEventListener('pointermove',onOpenMove);
- const o=$('#open');
+ const o=$('#open'),nw=$('#navWrap');
+ if(nw)nw.setAttribute('aria-hidden','false');
  if(reduceMotion.matches){document.body.classList.add('opened');document.body.classList.remove('locked');o.remove();window.scrollTo(0,0);$('#heroTitle').focus({preventScroll:true});intro();syncLoop();return}
  $('#loader').style.opacity=0;$('#openT').animate([{opacity:1},{opacity:0}],{duration:550,fill:'forwards'});
  $('#lidw').style.transform='translateZ(8px) rotateX(112deg)';
@@ -367,8 +569,9 @@ function updateNet(){const b=$('#netBadge');if(!b)return;b.hidden=navigator.onLi
 function registerSW(){if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(()=>{})}}
 
 function init(){
- marbleC();buildOpen();makePetals();initLightbox();
- document.querySelectorAll('.name').forEach(e=>{const txt=e.dataset.n;e.innerHTML=`<span class="sr-only">${txt}</span><span aria-hidden="true">${[...txt].map(c=>`<span class="ch">${c}</span>`).join('')}</span>`});
+ marbleC();buildOpen();makePetals();buildMotes();initLightbox();initNav();initGalleryToggle();
+ $$('.lang-btn').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+ setLang(lang,true);
  $('#open').addEventListener('click',openBox);
  $('#open').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)openBox()}});
  $('#down').addEventListener('click',()=>{$('#save').scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth'})});
@@ -380,28 +583,29 @@ async function load(){
  const heroImg=await loadImage(HERO_SRC)||await loadImage(GALLERY[0].fallback);
  const fonts=Promise.all(['500 20px "Cormorant Garamond"','700 20px "Cormorant Garamond"','italic 500 20px "Cormorant Garamond"','400 14px Lato','700 14px Lato','700 20px SerifFB','400 14px LatoFB'].map(f=>document.fonts.load(f).catch(()=>{})));
  await Promise.all([Promise.race([fonts,wait(3000)]),wait(reduceMotion.matches?0:900)]);
- /* blurred backdrop rendered once */
  if(heroImg){const c=document.createElement('canvas');c.width=420;c.height=Math.round(420*heroImg.height/heroImg.width);c.getContext('2d').drawImage(heroImg,0,0,c.width,c.height);try{$('#heroBg').src=soften(c,4).toDataURL('image/jpeg',.82)}catch(e){$('#heroBg').src=HERO_SRC;$('#heroBg').style.filter='blur(8px)'}}
  layoutHero();buildDeco();buildScroll();setScroll(0,false);dragScroll();
- carousel($('#fs'),$('#fd'),FUN,funCard,205,'Wedding ceremony details');
- const storyCar=carousel($('#ps'),$('#pd'),GALLERY,photoCard,190,'Couple photo gallery');
+ festCar=carousel($('#fs'),$('#fd'),FUN,funCard,205,tr('festTitle'));
+ storyCar=carousel($('#ps'),$('#pd'),GALLERY,photoCard,190,tr('galleryLabel'));
+ buildEditorialGrid();
  $('#psPrev').addEventListener('click',()=>storyCar.prev());
  $('#psNext').addEventListener('click',()=>storyCar.next());
  const rc=$('#rc');[['left:-8px;bottom:-8px',270],['right:-8px;top:-8px',90]].forEach(([p,a])=>{const w=document.createElement('div');w.className='bloom';w.setAttribute('aria-hidden','true');w.style.cssText=p;const s=spray(96,true);s.style.cssText=`width:96px;height:96px;transform:rotate(${a}deg)`;w.appendChild(s);rc.appendChild(w)});
  for(let i=0;i<22;i++){const s=document.createElement('i');s.className='spark';s.setAttribute('aria-hidden','true');s.style.cssText=`left:${R(94,3)}%;top:${R(92,4)}%;animation-delay:${-R(2.4)}s`;rc.appendChild(s)}
  $('#glows').innerHTML=[0,1,2].map(i=>`<div class="lg"><i style="animation-delay:${-i}s"></i>${lantern(20).replace('width="34" height="76"','')}</div>`).join('');
- countdown();if($('#cd').textContent!=='The celebration has begun')cdTimer=setInterval(countdown,1000);
- $('#copy').onclick=async()=>{const b=$('#copy'),msgEl=$('#copyMsg'),t='Mayur Lawns, Shirur';const ok=await copyText(t);const msg=ok?'Address copied':'Press and hold the address above';b.textContent=ok?'Address copied':'Copy address';showMsg(msgEl,ok?'Mayur Lawns, Shirur copied to clipboard':msg);announce(ok?'Address copied: Mayur Lawns, Shirur.':msg);setTimeout(()=>b.textContent='Copy address',2500)};
+ countdown();if($('#cd').textContent!==tr('cdDone'))cdTimer=setInterval(countdown,1000);
+ $('#copy').onclick=async()=>{const b=$('#copy'),msgEl=$('#copyMsg'),t='Mayur Lawns, Shirur';const ok=await copyText(t);b.textContent=ok?tr('addrCopied'):tr('copyAddr');showMsg(msgEl,ok?tr('addrCopiedMsg'):tr('addrFail'));announce(ok?tr('addrCopiedMsg'):tr('addrFail'));setTimeout(()=>{b.textContent=tr('copyAddr')},2500)};
  $('#shareBtn').addEventListener('click',shareInvitation);
- $('#copyLinkBtn').addEventListener('click',async()=>{const msgEl=$('#shareMsg');const ok=await copyText(SITE_URL);const msg=ok?'Invitation link copied':'Copy the link above manually';showMsg(msgEl,msg);announce(msg)});
+ $('#copyLinkBtn').addEventListener('click',async()=>{const msgEl=$('#shareMsg');const ok=await copyText(SITE_URL);const msg=ok?tr('linkCopied'):tr('linkFail');showMsg(msgEl,msg);announce(msg)});
  $('#posterBtn').addEventListener('click',downloadPoster);
  $('#printBtn').addEventListener('click',()=>window.print());
+ mountAudioGreeting();
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.15});
- document.querySelectorAll('.rv:not(.h),#mapw,#rc').forEach(e=>io.observe(e));
+ $$('.rv:not(.h),#mapw,#rc').forEach(e=>io.observe(e));
  const po=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('paused',!e.isIntersecting)));
- document.querySelectorAll('section').forEach(e=>po.observe(e));
+ $$('section').forEach(e=>po.observe(e));
  let lw=innerWidth,rt=null;
  addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const changed=Math.abs(innerWidth-lw)>2;if(changed){lw=innerWidth;marble($('#marble'));buildScroll();layoutHero()}else if(scrollY<50)layoutHero();if($('#open')){marble($('#openBg'));sizeOpenBox()}if(midLeft)midLeft.style.top=innerHeight*.46+'px';if(midRight)midRight.style.top=innerHeight*.62+'px'},150)});
- ready=true;$('#open').removeAttribute('aria-disabled');$('#loader').classList.add('ready');$('#loader span').textContent='Tap the box to open';announce('Invitation ready. Tap or press Enter to open.')
+ ready=true;$('#open').removeAttribute('aria-disabled');$('#loader').classList.add('ready');$('#loader span').textContent=tr('tapOpen');announce(tr('inviteReady'))
 }
 init();load();

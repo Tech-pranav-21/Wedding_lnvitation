@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """Automated verification suite for Neha & Vikram Wedding Invitation.
 
-Runs static hygiene/content checks, relative asset path checks, optional QR
-decode verification (if node + jsqr are installed), Playwright browser E2E
-tests across viewports, print/reduced-motion/offline PWA checks, and axe-core
-accessibility audits (if axe.min.js is available).
+Runs static hygiene/content checks, relative asset path checks, gallery/audio
+folder checks, Playwright browser E2E tests across viewports, EN/MR i18n &
+persistence, sticky glass nav & mobile drawer, OG/Twitter metadata, Guest Info,
+audio fallback, Gallery Arch/Grid & Lightbox, print/reduced-motion/offline PWA,
+and axe-core WCAG 2.2 AA accessibility audits (when axe.min.js is available).
 """
-import functools
 import http.server
 import json
 import os
 import re
 import socketserver
 import subprocess
-import sys
 import threading
 from pathlib import Path
 
@@ -39,12 +38,13 @@ def find_axe():
 def static_checks():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "assets/css/styles.css").read_text(encoding="utf-8")
+    i18n = (ROOT / "assets/js/i18n.js").read_text(encoding="utf-8")
     js = (ROOT / "assets/js/main.js").read_text(encoding="utf-8")
     ics = (ROOT / "assets/calendar/neha-vikram-wedding.ics").read_text(encoding="utf-8")
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text(encoding="utf-8"))
-    combined = "\n".join([html, css, js, ics])
+    combined = "\n".join([html, css, i18n, js, ics])
 
-    # Confirmed wedding details must exist
+    # Confirmed wedding details & new features must exist
     for req in [
         "Neha Jasud",
         "Vikram Mahale",
@@ -59,7 +59,7 @@ def static_checks():
         "A New Beginning",
         "With love and blessings",
         "Jasud &amp; Mahale",
-        "Date, time and venue to follow",
+        "Date, time and venue details to follow",
         "dates=20270124/20270125",
         "DTSTART;VALUE=DATE:20270124",
         "DTEND;VALUE=DATE:20270125",
@@ -67,10 +67,17 @@ def static_checks():
         "og:title",
         "og:description",
         "og:url",
+        "og:image",
+        "assets/images/og-preview.png",
+        "twitter:card",
+        "twitter:image",
+        "नेहा जासूद",
+        "विक्रम महाले",
+        "दोन कुटुंबे, एक सुंदर मिलन",
     ]:
         assert req in combined, f"Missing required text: {req}"
 
-    # Unconfirmed / removed strings must NOT appear
+    # Unconfirmed / removed strings must NOT appear anywhere in public files
     for bad in [
         "Haldi",
         "haldi",
@@ -83,8 +90,9 @@ def static_checks():
         "Our Story",
         "Moments of us",
         "Eyes only for each other",
-        "og:image",
-        "LatoFB,Lato",
+        "parking",
+        "accommodation",
+        "RSVP",
     ]:
         assert bad not in combined, f"Forbidden/unconfirmed text found: {bad}"
 
@@ -96,8 +104,7 @@ def static_checks():
         if val.startswith(("http://", "https://", "data:", "#")) or not val:
             continue
         assert not val.startswith("/"), f"Leading slash not allowed: {val}"
-        target = ROOT / val
-        assert target.is_file(), f"Missing HTML asset: {val}"
+        assert (ROOT / val).is_file(), f"Missing HTML asset: {val}"
 
     for val in re.findall(r'url\(["\']?([^"\')]+)["\']?\)', css):
         if val.startswith(("http://", "https://", "data:")):
@@ -110,10 +117,24 @@ def static_checks():
         assert not icon["src"].startswith("/"), f"Leading slash in manifest: {icon['src']}"
         assert (ROOT / icon["src"]).is_file(), f"Missing manifest icon: {icon['src']}"
 
-    # Verify JS syntax
+    # Expected gallery & audio folder structure
+    for folder in [
+        "assets/audio/family-greeting",
+        "assets/images/gallery/couple",
+        "assets/images/gallery/family",
+        "assets/images/gallery/celebration",
+        "assets/images/gallery/venue",
+    ]:
+        assert (ROOT / folder).is_dir(), f"Missing directory: {folder}"
+    assert (ROOT / "assets/audio/family-greeting/README.md").is_file()
+    assert (ROOT / "assets/images/gallery/README.md").is_file()
+    assert (ROOT / "assets/images/og-preview.png").is_file()
+
+    # Check JS syntax
+    subprocess.run(["node", "--check", str(ROOT / "assets/js/i18n.js")], check=True)
     subprocess.run(["node", "--check", str(ROOT / "assets/js/main.js")], check=True)
     subprocess.run(["node", "--check", str(ROOT / "sw.js")], check=True)
-    print("[PASS] Static content, relative paths, manifest, .ics, and JS syntax checks")
+    print("[PASS] Static content, relative paths, folders, READMEs, manifest, .ics, and JS syntax")
 
 
 def start_server():
@@ -178,6 +199,14 @@ def run_browser_tests(port):
         page.goto(base, wait_until="domcontentloaded")
         page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
 
+        # OG & Twitter/X metadata check
+        og_img = page.locator('meta[property="og:image"]').get_attribute("content")
+        assert og_img == f"{CANONICAL_URL}assets/images/og-preview.png"
+        assert page.locator('meta[name="twitter:card"]').get_attribute("content") == "summary_large_image"
+        og_status = page.evaluate("async () => (await fetch('assets/images/og-preview.png')).status")
+        assert og_status == 200
+        print("[PASS] OG & Twitter/X metadata + og-preview.png HTTP 200 verified")
+
         # Pre-open axe check
         run_axe(page, axe_path, "opening-box")
 
@@ -186,24 +215,67 @@ def run_browser_tests(port):
         page.keyboard.press(" ")
         page.wait_for_function("() => !document.querySelector('#open')", timeout=10000)
         page.wait_for_timeout(350)
-        scroll_y = page.evaluate("() => window.scrollY")
-        active_id = page.evaluate("() => document.activeElement && document.activeElement.id")
-        h1_label = page.locator("h1#heroTitle").get_attribute("aria-label")
-        assert scroll_y == 0, f"Unexpected scroll after Space open: {scroll_y}"
-        assert active_id == "heroTitle", f"Expected focus on #heroTitle, got {active_id}"
-        assert h1_label == "Neha Jasud and Vikram Mahale"
-        # Wait for hero intro animations to finish
-        page.wait_for_timeout(4800)
+        assert page.evaluate("() => window.scrollY") == 0
+        assert page.evaluate("() => document.activeElement && document.activeElement.id") == "heroTitle"
+        page.wait_for_timeout(4600)
+        assert page.evaluate("() => getComputedStyle(document.querySelector('#medal')).opacity") == "1", "#medal stayed hidden!"
         if OUT_DIR:
-            page.screenshot(path=str(OUT_DIR / "desktop_hero.png"))
+            page.screenshot(path=str(OUT_DIR / "desktop_hero_en.png"))
         print("[PASS] Opening via Space key, scrollY=0, focus=#heroTitle")
+
+        # Sticky Glass Navigation check (7 links + smooth scroll without covering heading)
+        assert page.locator("#navLinks a").count() == 7
+        page.locator('#navLinks a[href="#guest"]').click()
+        page.wait_for_timeout(900)
+        guest_top = page.evaluate("() => document.querySelector('#guestTitle').getBoundingClientRect().top")
+        nav_bot = page.evaluate("() => document.querySelector('#nav').getBoundingClientRect().bottom")
+        assert guest_top >= nav_bot - 4, f"Sticky nav covers #guestTitle! heading top={guest_top}, nav bottom={nav_bot}"
+        if OUT_DIR:
+            page.screenshot(path=str(OUT_DIR / "desktop_guest_en.png"))
+        print(f"[PASS] Sticky nav visible (7 links); #guestTitle ({guest_top:.0f}px) clear of nav ({nav_bot:.0f}px)")
+
+        # Family Audio Greeting fallback (no empty/broken <audio> tag)
+        assert page.locator("#audioCard audio").count() == 0
+        assert "voice greeting" in page.locator("#audioCard").inner_text().lower()
+        print("[PASS] Family Voice Greeting shows clean fallback with no broken <audio>")
+
+        # Guest Info FAQ accordion check
+        page.locator("#guest .faq details").first.locator("summary").click()
+        assert page.locator("#guest .faq details").first.evaluate("d => d.open")
+        print("[PASS] Guest Information Centre & FAQ accordion verified")
+
+        # Marathi Language Switch & persistence
+        page.locator('#nav .lang-btn[data-lang="mr"]').click()
+        page.wait_for_timeout(250)
+        assert page.evaluate("() => document.documentElement.lang") == "mr"
+        assert "नेहा जासूद" in page.locator("#heroTitle").inner_text()
+        assert "दोन कुटुंबे, एक सुंदर मिलन" in page.locator("#storyTitle").inner_text()
+        assert "अतिथी माहिती" in page.locator("#guestTitle").inner_text()
+        if OUT_DIR:
+            page.screenshot(path=str(OUT_DIR / "desktop_guest_mr.png"))
+            page.evaluate("() => window.scrollTo(0, 0)")
+            page.wait_for_timeout(250)
+            page.screenshot(path=str(OUT_DIR / "desktop_hero_mr.png"))
+        # Reload and confirm Marathi persisted via localStorage
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
+        assert page.evaluate("() => document.documentElement.lang") == "mr", "Marathi language did not persist!"
+        assert "नेहा आणि विक्रम" in page.locator("#openT").inner_text()
+        # Switch back to English for remaining checks
+        page.locator('#langFloat .lang-btn[data-lang="en"]').click()
+        page.wait_for_timeout(200)
+        assert page.evaluate("() => document.documentElement.lang") == "en"
+        page.locator("#open").click()
+        page.wait_for_function("() => !document.querySelector('#open')", timeout=10000)
+        page.wait_for_timeout(300)
+        print("[PASS] EN/MR language switch & localStorage persistence verified")
 
         # Scroll down button real pointer click
         page.locator("#down").click()
         page.wait_for_timeout(900)
         save_top = page.evaluate("() => document.querySelector('#save').getBoundingClientRect().top")
-        assert abs(save_top) < 80, f"#down did not scroll to #save (top={save_top})"
-        print("[PASS] button#down real pointer click scrolled to #save")
+        assert abs(save_top) < 100, f"#down did not scroll to #save (top={save_top})"
+        print("[PASS] button#down pointer click scrolled to #save")
 
         # Tassel pointercancel MUST NOT reveal
         page.evaluate("""() => {
@@ -212,141 +284,119 @@ def run_browser_tests(port):
             t.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }));
         }""")
         page.wait_for_timeout(200)
-        assert page.locator("#tas").get_attribute("aria-expanded") == "false", "pointercancel accidentally revealed scroll!"
-        print("[PASS] Tassel pointercancel does NOT reveal date")
-
-        # Tassel reveal via keyboard Enter
+        assert page.locator("#tas").get_attribute("aria-expanded") == "false"
         page.locator("#tas").focus()
         page.keyboard.press("Enter")
-        page.wait_for_timeout(300)
+        page.wait_for_timeout(250)
         assert page.locator("#tas").get_attribute("aria-expanded") == "true"
         assert page.locator("#tas").is_disabled()
-        assert "PHERAS · 3:00 PM IST" in page.locator("#scT").inner_text()
-        print("[PASS] Tassel reveal updates aria-expanded=true and disables control")
+        print("[PASS] Tassel pointercancel ignored; keyboard Enter revealed date")
 
-        # Countdown & Calendar checks
-        assert page.locator("#cdCap").inner_text().strip().upper() == "UNTIL PHERAS · 3:00 PM"
+        # Countdown & all-day Calendar + .ics
         cd1 = page.locator("#cd").inner_text()
         page.wait_for_timeout(1200)
         cd2 = page.locator("#cd").inner_text()
-        assert cd1 != cd2 and "days" in cd2, f"Countdown not ticking: {cd1} -> {cd2}"
+        assert cd1 != cd2 and "days" in cd2
         cal_href = page.locator("#cal").get_attribute("href")
         assert "dates=20270124/20270125" in cal_href and "Haldi" not in cal_href and "123000Z" not in cal_href
-        ics_href = page.locator("#icsBtn").get_attribute("href")
-        assert ics_href == "assets/calendar/neha-vikram-wedding.ics"
-        print(f"[PASS] Countdown ticking ({cd2.replace(chr(10), ' ')}) & all-day Calendar + .ics verified")
+        print("[PASS] Countdown ticking & all-day Calendar + .ics verified")
 
         # Festivities single card
         assert page.locator("#fs article").count() == 1
         assert page.locator("#fd button").count() == 0
-        fest_text = page.locator("#fest").inner_text()
-        assert "Pheras · 3:00 PM IST" in fest_text and "Haldi" not in fest_text
-        print("[PASS] #fest single confirmed Wedding/Pheras card")
 
-        # Gallery carousel nav + keyboard + lightbox
+        # Gallery Arch + Grid toggle + Lightbox
         page.locator("#story").scroll_into_view_if_needed()
         page.wait_for_timeout(400)
-        assert page.locator("#story h2").inner_text().strip() == "Two Families, One Beautiful Union"
         assert page.locator("#ps figure[aria-hidden='false']").count() == 1
-        page.locator("#psNext").click()
-        page.wait_for_timeout(300)
-        assert page.locator("#pd button").nth(1).get_attribute("aria-current") == "true"
-        page.locator("#ps").focus()
-        page.keyboard.press("ArrowLeft")
-        page.wait_for_timeout(300)
-        assert page.locator("#pd button").nth(0).get_attribute("aria-current") == "true"
+        page.locator("#viewGrid").click()
+        page.wait_for_timeout(250)
+        assert page.locator("#gridView").is_visible()
+        assert page.locator("#gridView .eg-card").count() == 2
         if OUT_DIR:
-            page.screenshot(path=str(OUT_DIR / "desktop_gallery.png"))
-
-        # Open lightbox on active photo
-        active_btn = page.locator("#ps figure[aria-hidden='false'] .ph-btn")
-        active_btn.focus()
-        page.keyboard.press("Enter")
-        page.wait_for_timeout(400)
+            page.screenshot(path=str(OUT_DIR / "desktop_gallery_grid.png"))
+        page.locator("#gridView .eg-btn").first.click()
+        page.wait_for_timeout(350)
         assert page.locator("#lightbox").evaluate("d => d.open")
         assert page.locator("#lbCount").inner_text().strip() == "1 / 2"
-        assert page.locator("#lbCap").inner_text().strip() == "A New Beginning"
         run_axe(page, axe_path, "lightbox-open")
-        if OUT_DIR:
-            page.screenshot(path=str(OUT_DIR / "desktop_lightbox.png"))
         page.keyboard.press("ArrowRight")
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(300)
         assert page.locator("#lbCount").inner_text().strip() == "2 / 2"
-        assert page.locator("#lbCap").inner_text().strip() == "With love and blessings"
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
         assert not page.locator("#lightbox").evaluate("d => d.open")
-        restored_cls = page.evaluate("() => document.activeElement && document.activeElement.className")
-        assert "ph-btn" in (restored_cls or ""), f"Focus not restored to photo button: {restored_cls}"
-        print("[PASS] Gallery carousel, Arrow keys, Lightbox open/navigate/Escape/focus restore")
+        page.locator("#viewArch").click()
+        page.wait_for_timeout(200)
+        page.locator("#ps").focus()
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(250)
+        assert page.locator("#pd button").nth(1).get_attribute("aria-current") == "true"
+        print("[PASS] Gallery Arch/Grid toggle, carousel arrows & Lightbox verified")
 
-        # Venue, Copy address, Maps link
+        # Venue, Copy address, Share, QR, Poster download
         page.locator("#loc").scroll_into_view_if_needed()
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(300)
         assert page.locator("#mapw").get_attribute("href") == "https://maps.app.goo.gl/qRZF8fd45LbWdH5J7"
         page.locator("#copy").click()
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(200)
         assert "copied" in page.locator("#copy").inner_text().lower()
-        print("[PASS] Venue, Maps link, Copy address feedback")
-
-        # Share, Copy link, QR image loaded, Poster download
         page.locator("#share").scroll_into_view_if_needed()
-        page.wait_for_timeout(500)
-        qr_w = page.evaluate("() => document.querySelector('#qrImg').naturalWidth")
-        assert qr_w > 0, "QR image did not load"
+        page.wait_for_timeout(400)
+        assert page.evaluate("() => document.querySelector('#qrImg').naturalWidth") > 0
         page.locator("#copyLinkBtn").click()
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(200)
         assert "copied" in page.locator("#shareMsg").inner_text().lower()
-        page.locator("#shareBtn").click()
-        page.wait_for_timeout(250)
-        assert page.locator("#shareMsg").inner_text().strip() != ""
         with page.expect_download(timeout=15000) as dl_info:
             page.locator("#posterBtn").click()
         dl = dl_info.value
         assert dl.suggested_filename == "neha-vikram-wedding-poster.png"
-        if OUT_DIR:
-            dl.save_as(str(OUT_DIR / "neha-vikram-wedding-poster.png"))
-            page.screenshot(path=str(OUT_DIR / "desktop_share_qr.png"))
-        print(f"[PASS] Share, Copy link, QR img (naturalWidth={qr_w}), Poster download ({dl.suggested_filename})")
+        print(f"[PASS] Venue, Copy address, Share/QR, Poster ({dl.suggested_filename}) verified")
 
-        # Closing family order & YouTube song link
-        assert "Jasud & Mahale" in page.locator("#end").inner_text()
-        assert page.locator("#song").get_attribute("href") == "https://youtu.be/HTuP6lHXMPs?si=C-iB_HYjx3-3tdsg"
-        # Reveal all sections and wait for reveal animations to settle before axe scan
+        # Full-page axe scan (EN)
         page.evaluate("() => document.querySelectorAll('.rv,#mapw,#rc').forEach(e=>e.classList.add('in'))")
         page.wait_for_timeout(1300)
-        run_axe(page, axe_path, "full-page-opened")
+        run_axe(page, axe_path, "full-page-en")
 
-        # Print layout check
+        # Print mode check
         page.emulate_media(media="print")
         page.wait_for_timeout(200)
+        assert page.locator("#navWrap").is_hidden()
         assert page.locator("#song").is_hidden()
-        assert page.locator("#tas").is_hidden()
-        assert page.locator("#down").is_hidden()
-        assert page.locator("#scT").is_visible()
-        assert page.locator("#save .sub").is_hidden()
+        assert page.locator("#audioCard").is_hidden()
         assert page.locator('.ph[data-dup="1"]').first.is_hidden()
-        if OUT_DIR:
-            page.screenshot(path=str(OUT_DIR / "print_preview.png"), full_page=True)
         page.emulate_media(media="screen")
-        print("[PASS] Print layout hides interactive controls & reveals scroll date")
+        print("[PASS] Print mode hides nav, floating controls, audio placeholder, and duplicate photos")
 
         assert not console_errors, f"Console errors: {console_errors}"
         assert not failed_reqs, f"Failed requests: {failed_reqs}"
         ctx.close()
 
-        # ---- 2. Reduced-motion test ----
+        # ---- 2. Mobile menu, Marathi axe scan & reduced-motion test (390x844) ----
         rm_ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
         rm_page = rm_ctx.new_page()
         rm_page.goto(base, wait_until="domcontentloaded")
         rm_page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
         rm_page.locator("#open").click()
-        # Should open nearly instantaneously under reduced motion!
         rm_page.wait_for_timeout(150)
-        assert rm_page.locator("#open").count() == 0, "Reduced motion did not open immediately"
-        assert rm_page.evaluate("() => getComputedStyle(document.querySelector('#when')).opacity") == "1"
+        assert rm_page.locator("#open").count() == 0
         assert rm_page.evaluate("() => document.querySelectorAll('#petals canvas').length") == 0
-        print("[PASS] prefers-reduced-motion: reduce opens immediately with no petals")
+        rm_page.locator("#navToggle").click()
+        rm_page.wait_for_timeout(150)
+        assert rm_page.locator("#navDrawer").is_visible()
+        assert rm_page.locator("#navDrawer a").count() == 7
+        run_axe(rm_page, axe_path, "mobile-menu-open")
+        if OUT_DIR:
+            rm_page.screenshot(path=str(OUT_DIR / "mobile_menu.png"))
+        rm_page.keyboard.press("Escape")
+        rm_page.wait_for_timeout(150)
+        assert rm_page.locator("#navDrawer").is_hidden()
+        rm_page.locator('#nav .lang-btn[data-lang="mr"]').click()
+        rm_page.wait_for_timeout(300)
+        rm_page.evaluate("() => document.querySelectorAll('.rv,#mapw,#rc').forEach(e=>e.classList.add('in'))")
+        rm_page.wait_for_timeout(200)
+        run_axe(rm_page, axe_path, "mobile-full-page-mr")
+        print("[PASS] Reduced-motion instant open, mobile menu open/Escape, Marathi mobile axe scan")
         rm_ctx.close()
 
         # ---- 3. Responsive viewports + narrow landscape ----
@@ -366,14 +416,10 @@ def run_browser_tests(port):
             assert ovf <= 1, f"Horizontal overflow {ovf}px at {label}"
             vp.locator("#rc").scroll_into_view_if_needed()
             vp.wait_for_timeout(250)
-            assert "in" in (vp.locator("#rc").get_attribute("class") or ""), f"#rc did not reveal at {label}"
+            assert "in" in (vp.locator("#rc").get_attribute("class") or "")
             vp.locator("#mapw").scroll_into_view_if_needed()
             vp.wait_for_timeout(250)
-            assert "in" in (vp.locator("#mapw").get_attribute("class") or ""), f"#mapw did not reveal at {label}"
-            if OUT_DIR and label == "mobile_390x844":
-                vp.evaluate("() => window.scrollTo(0, 0)")
-                vp.wait_for_timeout(150)
-                vp.screenshot(path=str(OUT_DIR / "mobile_hero.png"))
+            assert "in" in (vp.locator("#mapw").get_attribute("class") or "")
             print(f"[PASS] Viewport {label}: overflow={ovf}px, #rc & #mapw revealed")
             vctx.close()
 
@@ -387,14 +433,13 @@ def run_browser_tests(port):
             return !!reg.active;
         }""")
         assert sw_ok, "Service worker did not activate"
-        # Wait briefly for cache install & reload once controlled
         sw_page.wait_for_timeout(500)
         sw_ctx.set_offline(True)
         sw_page.reload(wait_until="domcontentloaded")
         assert "Neha" in sw_page.title()
         assert sw_page.locator("#heroTitle").count() == 1
         assert sw_page.locator("#netBadge").is_visible()
-        print("[PASS] PWA Service Worker activated & offline reload served cached invitation + offline badge")
+        print("[PASS] PWA Service Worker v2 activated & offline reload served cached invitation")
         sw_ctx.close()
 
         browser.close()

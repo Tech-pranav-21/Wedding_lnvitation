@@ -1,9 +1,10 @@
-const CACHE_VERSION = 'neha-vikram-wedding-v1';
+const CACHE_VERSION = 'neha-vikram-wedding-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/css/styles.css',
+  './assets/js/i18n.js',
   './assets/js/main.js',
   './assets/icons/favicon.svg',
   './assets/icons/icon-192.png',
@@ -13,6 +14,7 @@ const CORE_ASSETS = [
   './assets/icons/invite-qr.png',
   './assets/images/couple-1-500.webp',
   './assets/images/couple-2-500.webp',
+  './assets/images/og-preview.png',
   './assets/calendar/neha-vikram-wedding.ics'
 ];
 

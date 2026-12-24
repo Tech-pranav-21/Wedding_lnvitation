@@ -1,75 +1,127 @@
 # Neha & Vikram — Wedding Invitation Website
 
-A static, frontend-only digital wedding invitation for **Neha Jasud & Vikram Mahale** (**Sunday, 24 January 2027 · Pheras · 3:00 PM · Mayur Lawns, Shirur**), styled in an emerald green, ivory, and gold Mughal garden aesthetic.
+A static, frontend-only digital wedding invitation for **Neha Jasud & Vikram Mahale** (**Sunday, 24 January 2027 · Pheras · 3:00 PM IST · Mayur Lawns, Shirur**), blending traditional Indian emerald green, ivory, and antique gold Mughal design with a modern accessible web experience.
 
 The website is publicly accessible with no login, no registration, no RSVP system, no backend, and no database.
 
+**Live website:** `https://tech-pranav-21.github.io/Wedding_lnvitation/`
+
 ## Technologies Used
 
-- **HTML5** — semantic page structure, Open Graph metadata, and inline decorative/illustrative SVGs
-- **CSS3** — custom properties, Flexbox, Grid, 3D transforms, `clip-path`, keyframe animations, reduced-motion support, focus indicators, and safe-area support
-- **Vanilla JavaScript (ES2017+)** — opening sequence, scroll reveal interactions, `IntersectionObserver`, Pointer Events, Web Animations API, Clipboard API, live countdown, and accessible carousel logic
-- **HTML5 Canvas 2D** — procedural marble backdrop, lacquer box textures, floral sprays, painted wedding scene, frosted card overlays, parchment scroll, and petal effects
-- **Google Fonts** (`Cormorant Garamond`, `Lato`) with local fallback fonts in `assets/fonts/`
+- **HTML5** — semantic landmarks, shared inline SVG motif sprite, native `<dialog>` lightbox, Open Graph metadata, and Web App Manifest
+- **CSS3** — custom properties, Flexbox, Grid, 3D transforms, `clip-path`, ornamental dividers, reduced-motion support, `:focus-visible` indicators, shimmer placeholders, and `@media print` stylesheet
+- **Vanilla JavaScript (ES2017+)** — opening sequence, scroll reveal interactions, `IntersectionObserver`, Pointer Events, Web Animations API, Web Share API with Clipboard fallback, live countdown, accessible carousel & lightbox, dynamic Canvas poster generator, and Service Worker registration
+- **HTML5 Canvas 2D** — procedural marble backdrop, lacquer box textures, floral sprays, painted wedding scene, frosted card overlays, parchment scroll, petal bursts, and downloadable 1080×1920 PNG poster
+- **Responsive Images** — WebP variants (`500w` and full-size) with JPEG fallbacks via `<picture>`
+- **Google Fonts** (`Cormorant Garamond`, `Lato`) with local fallback fonts in `assets/fonts/` (`font-display: swap`)
+- **PWA** — lightweight `manifest.webmanifest` and versioned `sw.js` service worker
 
-No frontend frameworks, build tools, or backend dependencies are required.
+No runtime frameworks, build tools, or backend dependencies are required.
 
 ## Folder Structure
 
 ```text
 Wedding_lnvitation/
 ├── index.html
+├── manifest.webmanifest
+├── sw.js
 ├── assets/
+│   ├── calendar/
+│   │   └── neha-vikram-wedding.ics
 │   ├── css/
 │   │   └── styles.css
-│   ├── js/
-│   │   └── main.js
+│   ├── fonts/
+│   │   ├── lato-fb-400.woff2
+│   │   ├── lato-fb-700.woff2
+│   │   ├── serif-fb-400-500.woff
+│   │   ├── serif-fb-600-700.woff
+│   │   └── serif-fb-italic.woff
 │   ├── icons/
-│   │   └── favicon.svg
+│   │   ├── apple-touch-icon.png
+│   │   ├── favicon.svg
+│   │   ├── icon-192.png
+│   │   ├── icon-512.png
+│   │   ├── invite-qr.png
+│   │   └── invite-qr.svg
 │   ├── images/
+│   │   ├── couple-1-500.webp
 │   │   ├── couple-1.jpg
-│   │   └── couple-2.jpg
-│   └── fonts/
-│       ├── lato-fb-400.woff2
-│       ├── lato-fb-700.woff2
-│       ├── serif-fb-400-500.woff
-│       ├── serif-fb-600-700.woff
-│       └── serif-fb-italic.woff
+│   │   ├── couple-1.webp
+│   │   ├── couple-2-500.webp
+│   │   ├── couple-2.jpg
+│   │   └── couple-2.webp
+│   └── js/
+│       └── main.js
+├── tests/
+│   └── verify.py
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── README.md
 └── .gitignore
 ```
 
 ## Running Locally
 
-Because the site uses local fonts and images (including a Canvas backdrop render), run it through a local static HTTP server rather than `file://`:
+Serve the site over HTTP (required for Service Worker, Canvas backdrop export, and relative font/image loading):
 
 ```bash
-# Using Python 3
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000` in your browser.
+Then open `http://localhost:8000`.
 
-*(Alternatively, use VS Code Live Server or `npx serve .`.)*
+*(VS Code Live Server or `npx serve .` also work.)*
 
 ## Deploying
 
-This is a zero-build static site and can be deployed directly to any static host:
+This is a zero-build static site compatible with GitHub Pages project hosting:
 
-- **GitHub Pages:** Live at `https://tech-pranav-21.github.io/Wedding_lnvitation/` (deployed from branch `main`, root folder `/`).
-- **Netlify / Cloudflare Pages / Vercel:** Connect the repository with no build command and publish directory `.`.
+- **GitHub Pages:** Branch `main`, root folder `/` → `https://tech-pranav-21.github.io/Wedding_lnvitation/`
+- **Other static hosts (Netlify / Cloudflare Pages / Vercel):** Publish directory `.`, no build command.
 
-## Current Project Status
+All asset links use relative paths without leading slashes so the site works cleanly under `/Wedding_lnvitation/`.
 
-- **Completed:**
-  - Modular restructuring into separate HTML, CSS, JavaScript, icon, image, and font assets
-  - Arranged-marriage wording (`Two Families, One Beautiful Union`, `Together with family blessings`, `A New Beginning`, `With love and blessings`, `Jasud & Mahale` closing order)
-  - Confirmed-only wedding details (`24 January 2027`, `Pheras · 3:00 PM`, `Mayur Lawns, Shirur`; unconfirmed ceremony/end-time details removed)
-  - Accessibility improvements (reduced-motion CSS/JS, `:focus-visible`, single `<h1>` with fallback text, keyboard-accessible opening/scroll/carousel controls, ARIA attributes, polite live announcements, WCAG AA contrast fixes, and 44×44 px dot/song touch targets)
-  - Runtime hygiene (SVG favicon, Open Graph title/description/URL metadata, listener cleanup, pauseable animation loop, countdown interval stop)
-- **Pending Future Enhancements (not yet implemented):**
-  - WhatsApp share button and invitation QR code
-  - Open Graph image (`og:image`) once an approved preview image is supplied
-  - Embedded background music player with play/pause controls (requires licensed audio file)
-  - Grand Reception date, time, and venue details (to be added once confirmed)
-  - Any additional confirmed ceremonies, family details, or photos
+## Sharing, QR Code, Poster & Printing
+
+- **Native Share & Copy Link:** Uses the Web Share API (`navigator.share`) when supported, falling back gracefully to Clipboard copy with inline and screen-reader feedback. Shares the canonical live URL.
+- **QR Code:** Generated locally with no third-party tracking (`assets/icons/invite-qr.svg` and `assets/icons/invite-qr.png`), pointing to `https://tech-pranav-21.github.io/Wedding_lnvitation/` and verified by decoding with `jsQR`.
+  - QR generation attribution: generated during build using [`qrcode`](https://www.npmjs.com/package/qrcode) (**MIT License**) and verified using [`jsqr`](https://www.npmjs.com/package/jsqr) (**Apache-2.0 License**). Neither library is bundled at runtime.
+- **Downloadable Poster:** Generates a 1080×1920 PNG poster on demand via HTML5 Canvas using only confirmed wedding details, the genuine couple photograph, and the local QR code PNG.
+- **Print View:** `@media print` hides interactive controls, overlays, and duplicate carousel slides, expands the Save the Date scroll, displays both couple photos once, and preserves emerald/ivory/gold styling where browsers support it.
+- **Calendar:** Uses a valid all-day Google Calendar entry (`20270124/20270125`) and a downloadable RFC 5545 `.ics` file (`assets/calendar/neha-vikram-wedding.ics`) noting **Pheras at 3:00 PM IST** without inventing an unconfirmed end time.
+
+## Offline / PWA Behavior
+
+- `manifest.webmanifest` enables installability with emerald/ivory theme colors and PNG/SVG icons.
+- `sw.js` uses cache version `neha-vikram-wedding-v1`:
+  - **HTML navigations:** Network-first (ensuring fresh deployments appear immediately online, falling back to cached `index.html` offline).
+  - **Same-origin static assets:** Stale-while-revalidate.
+  - **Updates:** Old `neha-vikram-wedding-*` caches are automatically deleted on service worker activation.
+- When offline, a subtle status banner (`#netBadge`) informs guests that the saved invitation is displayed.
+
+## Automated Testing & Accessibility
+
+Run the full local verification suite (static checks, relative paths, JS syntax, Playwright E2E across `390×844`, `768×1024`, `1280×800`, and `844×390`, print, reduced-motion, offline PWA, and `axe-core` WCAG 2.2 AA scans):
+
+```bash
+pip install playwright
+python3 -m playwright install chromium
+npm install --no-save axe-core
+python3 tests/verify.py
+```
+
+The same suite runs automatically in GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request to `main`, including QR decoding verification.
+
+### Checks requiring manual review (automated tools cannot guarantee)
+- Screen-reader announcement quality on real iOS VoiceOver and Android TalkBack devices
+- Cross-browser visual parity in Safari/iOS WebKit, Firefox, and Edge
+- Physical QR code scan test from a phone camera on screen and on printed paper
+- WhatsApp/social preview card rendering on the live URL after deployment
+
+## Maintenance Instructions
+
+- **Adding confirmed Grand Reception or ceremony details:** Update the relevant section in `index.html`, the `FUN` array in `assets/js/main.js`, and `assets/calendar/neha-vikram-wedding.ics` (plus `tests/verify.py` assertions).
+- **Updating cached assets after edits:** Bump `CACHE_VERSION` in `sw.js` (e.g., to `neha-vikram-wedding-v2`) when changing cached CSS/JS/images.
+- **Adding approved photos:** Add WebP (`500w` + full) and JPEG fallback files to `assets/images/`, register them in `GALLERY` inside `assets/js/main.js`, and add the `500w` WebP path to `CORE_ASSETS` in `sw.js`.
+- **Do not publish unconfirmed timings, dress codes, addresses, or reception details as fact.**

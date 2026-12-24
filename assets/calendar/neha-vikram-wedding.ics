@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Neha & Vikram Wedding Invitation//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:neha-vikram-wedding-20270124@tech-pranav-21.github.io
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270124
+DTEND;VALUE=DATE:20270125
+SUMMARY:Neha & Vikram Wedding
+LOCATION:Mayur Lawns, Shirur
+DESCRIPTION:Two Families, One Beautiful Union.\nPheras at 3:00 PM IST.\nVenue: Mayur Lawns, Shirur.\nMaps: https://maps.app.goo.gl/qRZF8fd45LbWdH5J7\nInvitation: https://tech-pranav-21.github.io/Wedding_lnvitation/
+URL:https://tech-pranav-21.github.io/Wedding_lnvitation/
+END:VEVENT
+END:VCALENDAR

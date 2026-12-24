@@ -15,5 +15,8 @@ desktop.ini
 *.tmp
 *~
 
-# Optional local tooling directories (not used by the static site)
+# Test & local tooling artifacts
 node_modules/
+__pycache__/
+test-results/
+playwright-report/

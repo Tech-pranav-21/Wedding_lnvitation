@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright, Chromium, axe-core, and QR decoder
+        run: |
+          pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+          npm install --no-save axe-core jsqr pngjs
+
+      - name: Verify QR code decoding
+        run: |
+          node -e '
+          const fs = require("fs");
+          const jsQR = require("jsqr");
+          const { PNG } = require("pngjs");
+          const png = PNG.sync.read(fs.readFileSync("assets/icons/invite-qr.png"));
+          const res = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
+          const expected = "https://tech-pranav-21.github.io/Wedding_lnvitation/";
+          if (!res || res.data !== expected) {
+            console.error("QR decode mismatch:", res && res.data);
+            process.exit(1);
+          }
+          console.log("QR decode verified:", res.data);
+          '
+
+      - name: Run static, browser E2E, PWA, and axe-core accessibility checks
+        run: python tests/verify.py

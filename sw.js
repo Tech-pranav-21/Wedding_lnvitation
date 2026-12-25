@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'neha-vikram-wedding-v3';
+const CACHE_VERSION = 'neha-vikram-wedding-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

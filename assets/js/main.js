@@ -147,8 +147,8 @@ function spray(size,roses){const[c,x]=cv(size,size);const put=(f,px,py)=>x.drawI
 
 /* ---------- marble ---------- */
 function marble(c){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle='#fbf8f1';x.fillRect(0,0,w,h);
- for(let i=0;i<9;i++){const g=x.createRadialGradient(R(w),R(h),0,R(w),R(h),R(h*.5,100));g.addColorStop(0,i%2?'rgba(216,190,150,.13)':'rgba(150,160,150,.10)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
- for(let v=0;v<11;v++){let px=R(w),py=-20,a=R(2.2,.9);x.beginPath();x.moveTo(px,py);while(py<h&&px>-30&&px<w+30){a+=R(.5,-.5);a=Math.max(.3,Math.min(2.8,a));px+=Math.cos(a)*22;py+=Math.sin(a)*22;x.lineTo(px,py)}x.strokeStyle=v%4==0?'rgba(184,137,47,.16)':'rgba(130,125,115,.11)';x.lineWidth=R(2,.4);x.stroke()}}
+ for(let i=0;i<7;i++){const g=x.createRadialGradient(R(w),R(h),0,R(w),R(h),R(h*.52,110));g.addColorStop(0,i%2?'rgba(216,190,150,.08)':'rgba(150,160,150,.055)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
+ for(let v=0;v<8;v++){let px=R(w),py=-20,a=R(2.2,.9);x.beginPath();x.moveTo(px,py);while(py<h&&px>-30&&px<w+30){a+=R(.5,-.5);a=Math.max(.3,Math.min(2.8,a));px+=Math.cos(a)*22;py+=Math.sin(a)*22;x.lineTo(px,py)}x.strokeStyle=v%4==0?'rgba(184,137,47,.075)':'rgba(130,125,115,.045)';x.lineWidth=R(1.3,.35);x.stroke()}}
 
 /* ---------- the box ---------- */
 function lacquer(c,w,h){c.width=w*2;c.height=h*2;const x=c.getContext('2d');x.scale(2,2);const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#0e6e58');g.addColorStop(.45,'#0b5d4b');g.addColorStop(.6,'#178a6e');g.addColorStop(1,'#053a2e');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -342,7 +342,7 @@ function initGalleryToggle(){
 function mountAudioGreeting(){
  const host=$('#audioBody');if(!host)return;
  if(!GREETING_AUDIO){
-  host.innerHTML=`<div class="audio-fallback"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg><p>${tr('audioPending')}</p></div>`;
+  host.innerHTML=`<div class="audio-fallback" role="note" aria-label="${tr('audioTitle')}"><div class="audio-icon-wrap" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg></div><span class="audio-badge">${tr('audioStatusPending')}</span><p>${tr('audioPending')}</p></div>`;
   return;
  }
  const prevAudio=host.querySelector('audio');

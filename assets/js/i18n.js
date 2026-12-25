@@ -120,6 +120,7 @@ window.I18N = {
 
     // Family Audio Greeting
     audioTitle: "Family Voice Greeting",
+    audioStatusPending: "Not yet recorded",
     audioPending: "A personal voice greeting from the Jasud & Mahale families will appear here once recorded and shared.",
     audioSubReady: "Press play to listen (no autoplay)",
     audioPlay: "Play greeting",
@@ -280,6 +281,7 @@ window.I18N = {
 
     // Family Audio Greeting
     audioTitle: "कौटुंबिक ध्वनी शुभेच्छा",
+    audioStatusPending: "अद्याप रेकॉर्ड केलेले नाही",
     audioPending: "जासूद व महाले कुटुंबीयांकडून ध्वनी संदेश रेकॉर्ड करून उपलब्ध झाल्यावर येथे ऐकता येईल.",
     audioSubReady: "ऐकण्यासाठी प्ले बटण दाबा (स्वयंप्ले नाही)",
     audioPlay: "संदेश ऐका",

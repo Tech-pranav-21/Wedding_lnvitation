@@ -265,8 +265,11 @@
  <div class="gcard glass rv" id="audioCard">
   <h3 data-i18n="audioTitle">Family Voice Greeting</h3>
   <div id="audioBody">
-   <div class="audio-fallback">
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg>
+   <div class="audio-fallback" role="note" aria-label="Voice greeting status">
+    <div class="audio-icon-wrap" aria-hidden="true">
+     <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg>
+    </div>
+    <span class="audio-badge" data-i18n="audioStatusPending">Not yet recorded</span>
     <p data-i18n="audioPending">A personal voice greeting from the Jasud &amp; Mahale families will appear here once recorded and shared.</p>
    </div>
   </div>
@@ -345,7 +348,7 @@
 <div id="motes" aria-hidden="true"></div>
 <div id="deco" aria-hidden="true"></div>
 <div id="petals" aria-hidden="true"></div>
-<a class="btn" id="song" target="_blank" rel="noopener" href="https://youtu.be/HTuP6lHXMPs?si=C-iB_HYjx3-3tdsg" data-i18n="ourSong">♫ Our song</a>
+<a class="btn" id="song" target="_blank" rel="noopener" href="https://youtu.be/HTuP6lHXMPs?si=C-iB_HYjx3-3tdsg" data-i18n-aria="ourSong" aria-label="♫ Our song"><span class="song-ico" aria-hidden="true">♫</span><span class="song-lbl" data-i18n="ourSong">♫ Our song</span></a>
 
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/main.js"></script>

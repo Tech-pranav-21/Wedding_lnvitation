@@ -197,7 +197,7 @@ def run_browser_tests(port):
         page.on("response", lambda r: failed_reqs.append(f"HTTP {r.status} {r.url}") if r.status >= 400 and r.url.startswith(base) else None)
 
         page.goto(base, wait_until="domcontentloaded")
-        page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
+        page.wait_for_function("() => document.querySelector('#envTrigger') && !document.querySelector('#envTrigger').hasAttribute('aria-disabled')", timeout=10000)
 
         # OG & Twitter/X metadata check
         og_img = page.locator('meta[property="og:image"]').get_attribute("content")
@@ -207,12 +207,33 @@ def run_browser_tests(port):
         assert og_status == 200
         print("[PASS] OG & Twitter/X metadata + og-preview.png HTTP 200 verified")
 
-        # Pre-open axe check
-        run_axe(page, axe_path, "opening-box")
+        # Opening screen controls & Marathi translation check
+        assert page.locator("#open").is_visible()
+        assert page.locator("#envTrigger").is_visible()
+        assert page.locator("#openBtn").is_visible()
+        assert page.locator("#skipBtn").is_visible()
+        if OUT_DIR:
+            page.wait_for_timeout(350)
+            page.screenshot(path=str(OUT_DIR / "desktop_open_en.png"))
+        page.locator('#langFloat .lang-btn[data-lang="mr"]').click()
+        page.wait_for_timeout(150)
+        assert "निमंत्रण उघडा" in page.locator("#openBtn").inner_text()
+        assert "सुरुवात वगळा" in page.locator("#skipBtn").inner_text()
+        page.locator('#langFloat .lang-btn[data-lang="en"]').click()
+        page.wait_for_timeout(150)
 
-        # Space key opening + top preservation + focus transfer
-        page.locator("#open").focus()
+        # Pre-open axe check
+        run_axe(page, axe_path, "opening-envelope")
+
+        # Space key opening on envelope + repeated activation guard + mid-animation screenshot
+        page.locator("#envTrigger").focus()
         page.keyboard.press(" ")
+        page.wait_for_timeout(120)
+        assert page.locator("#envTrigger").is_disabled(), "#envTrigger must be disabled during opening!"
+        assert page.locator("#openBtn").is_disabled(), "#openBtn must be disabled during opening!"
+        if OUT_DIR:
+            page.wait_for_timeout(1150)
+            page.screenshot(path=str(OUT_DIR / "desktop_open_emerging.png"))
         page.wait_for_function("() => !document.querySelector('#open')", timeout=10000)
         page.wait_for_timeout(350)
         assert page.evaluate("() => window.scrollY") == 0
@@ -221,7 +242,7 @@ def run_browser_tests(port):
         assert page.evaluate("() => getComputedStyle(document.querySelector('#medal')).opacity") == "1", "#medal stayed hidden!"
         if OUT_DIR:
             page.screenshot(path=str(OUT_DIR / "desktop_hero_en.png"))
-        print("[PASS] Opening via Space key, scrollY=0, focus=#heroTitle")
+        print("[PASS] Royal envelope opening via Space key, repeated activation blocked, scrollY=0, focus=#heroTitle")
 
         # Sticky Glass Navigation check (7 links + smooth scroll without covering heading)
         assert page.locator("#navLinks a").count() == 7
@@ -258,17 +279,21 @@ def run_browser_tests(port):
             page.screenshot(path=str(OUT_DIR / "desktop_hero_mr.png"))
         # Reload and confirm Marathi persisted via localStorage
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
+        page.wait_for_function("() => !document.querySelector('#envTrigger').hasAttribute('aria-disabled')", timeout=10000)
         assert page.evaluate("() => document.documentElement.lang") == "mr", "Marathi language did not persist!"
         assert "नेहा आणि विक्रम" in page.locator("#openT").inner_text()
+        if OUT_DIR:
+            page.screenshot(path=str(OUT_DIR / "desktop_open_mr.png"))
         # Switch back to English for remaining checks
         page.locator('#langFloat .lang-btn[data-lang="en"]').click()
         page.wait_for_timeout(200)
         assert page.evaluate("() => document.documentElement.lang") == "en"
-        page.locator("#open").click()
-        page.wait_for_function("() => !document.querySelector('#open')", timeout=10000)
+        # Test Skip Opening button immediately exits overlay
+        page.locator("#skipBtn").click()
+        page.wait_for_function("() => !document.querySelector('#open')", timeout=5000)
         page.wait_for_timeout(300)
-        print("[PASS] EN/MR language switch & localStorage persistence verified")
+        assert page.evaluate("() => document.activeElement && document.activeElement.id") == "heroTitle"
+        print("[PASS] EN/MR language switch, persistence & Skip opening button verified")
 
         # Scroll down button real pointer click
         page.locator("#down").click()
@@ -376,8 +401,9 @@ def run_browser_tests(port):
         rm_ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
         rm_page = rm_ctx.new_page()
         rm_page.goto(base, wait_until="domcontentloaded")
-        rm_page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
-        rm_page.locator("#open").click()
+        rm_page.wait_for_function("() => !document.querySelector('#envTrigger').hasAttribute('aria-disabled')", timeout=10000)
+        assert rm_page.evaluate("() => document.querySelectorAll('#openMotes .mote').length") == 0, "Opening motes must be suppressed under reduced motion!"
+        rm_page.locator("#openBtn").click()
         rm_page.wait_for_timeout(150)
         assert rm_page.locator("#open").count() == 0
         assert rm_page.evaluate("() => document.querySelectorAll('#petals canvas').length") == 0
@@ -399,12 +425,15 @@ def run_browser_tests(port):
         rm_page.evaluate("() => document.querySelectorAll('.rv,#mapw,#rc').forEach(e=>e.classList.add('in'))")
         rm_page.wait_for_timeout(200)
         run_axe(rm_page, axe_path, "mobile-full-page-mr")
-        print("[PASS] Reduced-motion instant open, mobile menu open/Escape, Marathi mobile axe scan")
+        print("[PASS] Reduced-motion instant open (no motes), mobile menu open/Escape, Marathi mobile axe scan")
         rm_ctx.close()
 
         # ---- 3. Responsive viewports + narrow landscape ----
         for vw, vh, label in [
+            (360, 740, "mobile_360x740"),
+            (375, 812, "mobile_375x812"),
             (390, 844, "mobile_390x844"),
+            (430, 932, "mobile_430x932"),
             (768, 1024, "tablet_768x1024"),
             (1280, 800, "desktop_1280x800"),
             (844, 390, "landscape_844x390"),
@@ -412,8 +441,13 @@ def run_browser_tests(port):
             vctx = browser.new_context(viewport={"width": vw, "height": vh}, reduced_motion="reduce")
             vp = vctx.new_page()
             vp.goto(base, wait_until="domcontentloaded")
-            vp.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
-            vp.locator("#open").click()
+            vp.wait_for_function("() => !document.querySelector('#envTrigger').hasAttribute('aria-disabled')", timeout=10000)
+            open_ovf = vp.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            assert open_ovf <= 1, f"Opening screen overflow {open_ovf}px at {label}"
+            if OUT_DIR and vw in (360, 390):
+                vp.wait_for_timeout(150)
+                vp.screenshot(path=str(OUT_DIR / f"mobile_{vw}_open_en.png"))
+            vp.locator("#openBtn").click()
             vp.wait_for_timeout(200)
             ovf = vp.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
             assert ovf <= 1, f"Horizontal overflow {ovf}px at {label}"
@@ -423,15 +457,15 @@ def run_browser_tests(port):
             vp.locator("#mapw").scroll_into_view_if_needed()
             vp.wait_for_timeout(250)
             assert "in" in (vp.locator("#mapw").get_attribute("class") or "")
-            print(f"[PASS] Viewport {label}: overflow={ovf}px, #rc & #mapw revealed")
+            print(f"[PASS] Viewport {label}: open_ovf={open_ovf}px, overflow={ovf}px, #rc & #mapw revealed")
             vctx.close()
 
         # ---- 3b. Mobile touchscreen tap test (has_touch=True, single burst, no duplicate) ----
         mt_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
         mt_page = mt_ctx.new_page()
         mt_page.goto(base, wait_until="domcontentloaded")
-        mt_page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
-        mt_page.touchscreen.tap(195, 420)
+        mt_page.wait_for_function("() => !document.querySelector('#envTrigger').hasAttribute('aria-disabled')", timeout=10000)
+        mt_page.locator("#envTrigger").tap()
         mt_page.wait_for_function("() => !document.querySelector('#open')", timeout=10000)
         mt_page.wait_for_timeout(1500)
         mt_page.touchscreen.tap(195, 320)
@@ -441,7 +475,7 @@ def run_browser_tests(port):
         if OUT_DIR:
             mt_page.wait_for_timeout(180)
             mt_page.screenshot(path=str(OUT_DIR / "mobile_royal_fusion_bloom.png"))
-        print("[PASS] Mobile touchscreen tap spawned exactly 1 Royal Fusion burst (no duplicates)")
+        print("[PASS] Mobile touchscreen envelope tap opened & spawned exactly 1 Royal Fusion burst")
         mt_ctx.close()
 
         # ---- 4. PWA & Offline reload test ----

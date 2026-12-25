@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'neha-vikram-wedding-v4';
+const CACHE_VERSION = 'neha-vikram-wedding-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './assets/icons/apple-touch-icon.png',
   './assets/icons/invite-qr.svg',
   './assets/icons/invite-qr.png',
+  './assets/icons/opening/corner-filigree.svg',
   './assets/images/couple-1-500.webp',
   './assets/images/couple-2-500.webp',
   './assets/images/og-preview.png',

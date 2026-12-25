@@ -7,11 +7,18 @@ window.I18N = {
   en: {
     pageTitle: "Neha & Vikram Wedding Invitation",
     netOffline: "Offline mode — showing saved invitation",
+    openEyebrow: "Together with their families",
     openCouple: "Neha & Vikram",
     openSub: "Wedding Invitation",
+    openCardDate: "24 January 2027",
+    openEnvelopeAria: "Open Invitation — Neha & Vikram 24 January 2027",
+    openBtn: "Open Invitation",
+    skipBtn: "Skip opening",
     preparing: "Preparing your invitation…",
-    tapOpen: "Tap the box to open",
-    inviteReady: "Invitation ready. Tap or press Enter to open.",
+    tapOpen: "Tap the seal or press Open Invitation",
+    inviteReady: "Invitation ready. Select Open Invitation, tap the seal, or press Skip opening.",
+    openingAnnounce: "Opening the royal wedding invitation.",
+    skippedAnnounce: "Skipped opening animation.",
 
     // Navigation
     navLabel: "Invitation sections",
@@ -168,11 +175,18 @@ window.I18N = {
   mr: {
     pageTitle: "नेहा आणि विक्रम विवाह निमंत्रण",
     netOffline: "ऑफलाइन मोड — जतन केलेले निमंत्रण दिसत आहे",
+    openEyebrow: "दोन्ही कुटुंबांच्या आशीर्वादासह",
     openCouple: "नेहा आणि विक्रम",
     openSub: "विवाह निमंत्रण",
+    openCardDate: "२४ जानेवारी २०२७",
+    openEnvelopeAria: "निमंत्रण उघडा — नेहा आणि विक्रम २४ जानेवारी २०२७",
+    openBtn: "निमंत्रण उघडा",
+    skipBtn: "सुरुवात वगळा",
     preparing: "तुमचे निमंत्रण तयार होत आहे…",
-    tapOpen: "उघडण्यासाठी पेटीवर टॅप करा",
-    inviteReady: "निमंत्रण तयार आहे. उघडण्यासाठी टॅप करा किंवा Enter दाबा.",
+    tapOpen: "मोहोरेवर टॅप करा किंवा 'निमंत्रण उघडा' निवडा",
+    inviteReady: "निमंत्रण तयार आहे. निमंत्रण उघडा निवडा, मोहोरेवर टॅप करा किंवा सुरुवात वगळा.",
+    openingAnnounce: "शाही विवाह निमंत्रण उघडत आहे.",
+    skippedAnnounce: "सुरुवातीचे अॅनिमेशन वगळले आहे.",
 
     // Navigation
     navLabel: "निमंत्रण विभाग",

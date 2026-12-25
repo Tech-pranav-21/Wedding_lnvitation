@@ -163,7 +163,7 @@ function lid(){const c=$('#lid'),w=250,h=190;c.width=w*3;c.height=h*3;const x=c.
  x.strokeStyle='#0b5d4b';x.lineWidth=11;x.strokeRect(5.5,5.5,w-11,h-11);x.strokeStyle='#d9ad4c';x.lineWidth=2.5;x.strokeRect(1.5,1.5,w-3,h-3);x.strokeRect(12,12,w-24,h-24)}
 function sizeOpenBox(){const bx=$('#box');if(bx)bx.style.setProperty('--bs',Math.min(1.25,innerWidth/330,innerHeight/640))}
 function buildOpen(){
- marble($('#openBg'));lid();lacquer($('#fr'),250,78);lacquer($('#lf'),78,190);lacquer($('#rt'),78,190);
+ marble($('#openBg'),true);lid();lacquer($('#fr'),250,78);lacquer($('#lf'),78,190);lacquer($('#rt'),78,190);
  const W=innerWidth,H=innerHeight;
  const place=(layer,list,blur)=>{for(const[fx,fy,s,rot,ro] of list){let c=spray(s,ro);c=soften(c,blur);c.style.cssText=`width:${s}px;height:${s}px;left:${fx*W+30-s/2}px;top:${fy*H+30-s/2}px;transform:rotate(${rot}deg)`;$(layer).appendChild(c)}};
  place('#back',[[.12,.27,210,0,true],[.9,.31,190,95,true],[.14,.73,190,-80,false],[.9,.72,210,185,true]],3.5);
@@ -568,8 +568,78 @@ async function openBox(){if(!ready||opened)return;opened=true;removeEventListene
 function updateNet(){const b=$('#netBadge');if(!b)return;b.hidden=navigator.onLine}
 function registerSW(){if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(()=>{})}}
 
+/* ---------- Royal Fusion interactive flower effect ---------- */
+const RF_PETAL_COLORS=['#fffdf6','#f5d0cc','#eac0ba','#f6ebda','#dfb0aa','#fffaf0'];
+const RF_BLOSSOM_SVG='<svg aria-hidden="true" viewBox="0 0 64 64" width="56" height="56"><g opacity=".72" fill="#2c755e"><path d="M32 32C20 14 14 12 8 18C14 26 22 30 32 32Z"/><path d="M32 32C44 14 50 12 56 18C50 26 42 30 32 32Z"/><path d="M32 32C22 50 16 54 10 48C16 40 24 36 32 32Z"/><path d="M32 32C42 50 48 54 54 48C48 40 40 36 32 32Z"/></g><g fill="#f3ccc8" stroke="#c9938e" stroke-width=".7"><ellipse cx="32" cy="17" rx="7.5" ry="12"/><ellipse cx="32" cy="47" rx="7.5" ry="12"/><ellipse cx="17" cy="32" rx="12" ry="7.5"/><ellipse cx="47" cy="32" rx="12" ry="7.5"/></g><g fill="#fffaf2" stroke="#d9ad4c" stroke-width=".6" transform="rotate(45 32 32)"><ellipse cx="32" cy="19" rx="6" ry="10"/><ellipse cx="32" cy="45" rx="6" ry="10"/><ellipse cx="19" cy="32" rx="10" ry="6"/><ellipse cx="45" cy="32" rx="10" ry="6"/></g><circle cx="32" cy="32" r="6.2" fill="#e6be5c" stroke="#9a6d1d" stroke-width=".9"/><circle cx="32" cy="32" r="2.8" fill="#fff5cc"/></svg>';
+function initRoyalFusion(){
+ const host=document.createElement('div');
+ host.id='fx';
+ host.setAttribute('aria-hidden','true');
+ document.body.appendChild(host);
+ const MAX_BURSTS=6;
+ let down=null;
+ const spawn=(x,y)=>{
+  if(reduceMotion.matches||document.hidden)return;
+  while(host.childElementCount>=MAX_BURSTS)host.firstElementChild.remove();
+  const burstEl=document.createElement('div');
+  burstEl.className='rf-burst';
+  burstEl.style.left=x+'px';
+  burstEl.style.top=y+'px';
+  const bloom=document.createElement('span');
+  bloom.className='rf-bloom';
+  bloom.innerHTML=RF_BLOSSOM_SVG;
+  burstEl.appendChild(bloom);
+  for(let i=0;i<6;i++){
+   const p=document.createElement('span');
+   p.className='rf-petal';
+   const ang=(i*TAU/6)+R(.38,-.38);
+   const dist=R(82,42);
+   const tx=Math.cos(ang)*dist;
+   const ty=Math.sin(ang)*dist+R(28,8);
+   const r0=R(360,0);
+   const r1=r0+R(190,90)*(i%2?1:-1);
+   p.style.background=RF_PETAL_COLORS[i%RF_PETAL_COLORS.length];
+   p.style.setProperty('--tx',tx.toFixed(1)+'px');
+   p.style.setProperty('--ty',ty.toFixed(1)+'px');
+   p.style.setProperty('--r0',r0.toFixed(0)+'deg');
+   p.style.setProperty('--r1',r1.toFixed(0)+'deg');
+   p.style.setProperty('--dur',R(1.22,.92).toFixed(2)+'s');
+   p.style.setProperty('--del',R(.08,0).toFixed(2)+'s');
+   burstEl.appendChild(p);
+  }
+  for(let i=0;i<5;i++){
+   const s=document.createElement('span');
+   s.className='rf-spark';
+   const ang=(i*TAU/5)+R(.45,-.45);
+   const dist=R(62,28);
+   s.style.setProperty('--tx',(Math.cos(ang)*dist).toFixed(1)+'px');
+   s.style.setProperty('--ty',(Math.sin(ang)*dist).toFixed(1)+'px');
+   s.style.setProperty('--dur',R(.88,.64).toFixed(2)+'s');
+   s.style.setProperty('--del',R(.1,0).toFixed(2)+'s');
+   burstEl.appendChild(s);
+  }
+  host.appendChild(burstEl);
+  setTimeout(()=>{if(burstEl.parentNode)burstEl.remove()},1350);
+ };
+ addEventListener('pointerdown',e=>{
+  if(!e.isPrimary)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  down={x:e.clientX,y:e.clientY,id:e.pointerId};
+ },{passive:true});
+ addEventListener('pointercancel',e=>{
+  if(down&&e.pointerId===down.id)down=null;
+ },{passive:true});
+ addEventListener('pointerup',e=>{
+  if(!down||e.pointerId!==down.id)return;
+  const dist=Math.hypot(e.clientX-down.x,e.clientY-down.y);
+  down=null;
+  if(dist<12)spawn(e.clientX,e.clientY);
+ },{passive:true});
+ reduceMotion.addEventListener('change',()=>{if(reduceMotion.matches)host.textContent=''});
+}
+
 function init(){
- marbleC();buildOpen();makePetals();buildMotes();initLightbox();initNav();initGalleryToggle();
+ marbleC();buildOpen();makePetals();buildMotes();initRoyalFusion();initLightbox();initNav();initGalleryToggle();
  $$('.lang-btn').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
  setLang(lang,true);
  $('#open').addEventListener('click',openBox);
@@ -605,7 +675,7 @@ async function load(){
  const po=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('paused',!e.isIntersecting)));
  $$('section').forEach(e=>po.observe(e));
  let lw=innerWidth,rt=null;
- addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const changed=Math.abs(innerWidth-lw)>2;if(changed){lw=innerWidth;marble($('#marble'));buildScroll();layoutHero()}else if(scrollY<50)layoutHero();if($('#open')){marble($('#openBg'));sizeOpenBox()}if(midLeft)midLeft.style.top=innerHeight*.46+'px';if(midRight)midRight.style.top=innerHeight*.62+'px'},150)});
+ addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const changed=Math.abs(innerWidth-lw)>2;if(changed){lw=innerWidth;marble($('#marble'));buildScroll();layoutHero()}else if(scrollY<50)layoutHero();if($('#open')){marble($('#openBg'),true);sizeOpenBox()}if(midLeft)midLeft.style.top=innerHeight*.46+'px';if(midRight)midRight.style.top=innerHeight*.62+'px'},150)});
  ready=true;$('#open').removeAttribute('aria-disabled');$('#loader').classList.add('ready');$('#loader span').textContent=tr('tapOpen');announce(tr('inviteReady'))
 }
 init();load();

@@ -381,6 +381,9 @@ def run_browser_tests(port):
         rm_page.wait_for_timeout(150)
         assert rm_page.locator("#open").count() == 0
         assert rm_page.evaluate("() => document.querySelectorAll('#petals canvas').length") == 0
+        rm_page.mouse.click(180, 420)
+        rm_page.wait_for_timeout(100)
+        assert rm_page.evaluate("() => document.querySelectorAll('#fx .rf-burst').length") == 0, "Royal Fusion must be suppressed under reduced motion!"
         rm_page.locator("#navToggle").click()
         rm_page.wait_for_timeout(150)
         assert rm_page.locator("#navDrawer").is_visible()
@@ -423,6 +426,24 @@ def run_browser_tests(port):
             print(f"[PASS] Viewport {label}: overflow={ovf}px, #rc & #mapw revealed")
             vctx.close()
 
+        # ---- 3b. Mobile touchscreen tap test (has_touch=True, single burst, no duplicate) ----
+        mt_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        mt_page = mt_ctx.new_page()
+        mt_page.goto(base, wait_until="domcontentloaded")
+        mt_page.wait_for_function("() => !document.querySelector('#open').hasAttribute('aria-disabled')", timeout=10000)
+        mt_page.touchscreen.tap(195, 420)
+        mt_page.wait_for_function("() => !document.querySelector('#open')", timeout=10000)
+        mt_page.wait_for_timeout(1500)
+        mt_page.touchscreen.tap(195, 320)
+        mt_page.wait_for_timeout(120)
+        mt_count = mt_page.evaluate("() => document.querySelectorAll('#fx .rf-burst').length")
+        assert mt_count == 1, f"Expected exactly 1 burst on mobile tap, got {mt_count}"
+        if OUT_DIR:
+            mt_page.wait_for_timeout(180)
+            mt_page.screenshot(path=str(OUT_DIR / "mobile_royal_fusion_bloom.png"))
+        print("[PASS] Mobile touchscreen tap spawned exactly 1 Royal Fusion burst (no duplicates)")
+        mt_ctx.close()
+
         # ---- 4. PWA & Offline reload test ----
         sw_ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
         sw_page = sw_ctx.new_page()
@@ -439,7 +460,7 @@ def run_browser_tests(port):
         assert "Neha" in sw_page.title()
         assert sw_page.locator("#heroTitle").count() == 1
         assert sw_page.locator("#netBadge").is_visible()
-        print("[PASS] PWA Service Worker v2 activated & offline reload served cached invitation")
+        print("[PASS] PWA Service Worker v3 activated & offline reload served cached invitation")
         sw_ctx.close()
 
         browser.close()

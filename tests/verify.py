@@ -192,8 +192,18 @@ def run_browser_tests(port):
         page = ctx.new_page()
         console_errors = []
         failed_reqs = []
+        is_reloading = False
+
+        def on_request_failed(r):
+            # Chromium cancels in-flight video requests with net::ERR_ABORTED during reload.
+            url_path = r.url.split("?", 1)[0].split("#", 1)[0].lower()
+            is_video = r.resource_type == "media" or url_path.endswith((".mp4", ".webm", ".ogg"))
+            if is_reloading and is_video and r.failure == "net::ERR_ABORTED":
+                return
+            failed_reqs.append(f"{r.url} ({r.failure})")
+
         page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
-        page.on("requestfailed", lambda r: failed_reqs.append(f"{r.url} ({r.failure})"))
+        page.on("requestfailed", on_request_failed)
         page.on("response", lambda r: failed_reqs.append(f"HTTP {r.status} {r.url}") if r.status >= 400 and r.url.startswith(base) else None)
 
         page.goto(base, wait_until="domcontentloaded")
@@ -278,7 +288,11 @@ def run_browser_tests(port):
             page.wait_for_timeout(250)
             page.screenshot(path=str(OUT_DIR / "desktop_hero_mr.png"))
         # Reload and confirm Marathi persisted via localStorage
-        page.reload(wait_until="domcontentloaded")
+        is_reloading = True
+        try:
+            page.reload(wait_until="domcontentloaded")
+        finally:
+            is_reloading = False
         page.wait_for_function("() => !document.querySelector('#envTrigger').hasAttribute('aria-disabled')", timeout=10000)
         assert page.evaluate("() => document.documentElement.lang") == "mr", "Marathi language did not persist!"
         assert "नेहा आणि विक्रम" in page.locator("#openT").inner_text()

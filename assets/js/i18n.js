@@ -32,6 +32,10 @@ window.I18N = {
     navGuestInfo: "Guest Info",
     navShare: "Share",
     langToggleLabel: "Language selection",
+    themeToLight: "Switch to light mode",
+    themeToDark: "Switch to dark mode",
+    themeAnnounceLight: "Light mode enabled.",
+    themeAnnounceDark: "Dark mode enabled.",
 
     // Hero
     heroTogether: "Together with their families",
@@ -200,6 +204,10 @@ window.I18N = {
     navGuestInfo: "अतिथी माहिती",
     navShare: "शेअर",
     langToggleLabel: "भाषा निवड",
+    themeToLight: "लाइट मोड सुरू करा",
+    themeToDark: "डार्क मोड सुरू करा",
+    themeAnnounceLight: "लाइट मोड सुरू केला आहे.",
+    themeAnnounceDark: "डार्क मोड सुरू केला आहे.",
 
     // Hero
     heroTogether: "दोन्ही कुटुंबांच्या सह",

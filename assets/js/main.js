@@ -125,6 +125,7 @@ function setLang(next,silent=false){
  $$('.lang-btn').forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
  renderHeroNames(opened||reduceMotion.matches);
  rebuildLocalizedDynamic();
+ if(typeof syncThemeBtns==='function')syncThemeBtns();
  if(!silent)announce(lang==='mr'?'भाषा मराठी निवडली आहे.':'Language changed to English.');
 }
 
@@ -146,9 +147,9 @@ function spray(size,roses){const[c,x]=cv(size,size);const put=(f,px,py)=>x.drawI
  return c}
 
 /* ---------- marble ---------- */
-function marble(c){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle='#fbf8f1';x.fillRect(0,0,w,h);
- for(let i=0;i<7;i++){const g=x.createRadialGradient(R(w),R(h),0,R(w),R(h),R(h*.52,110));g.addColorStop(0,i%2?'rgba(216,190,150,.08)':'rgba(150,160,150,.055)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
- for(let v=0;v<8;v++){let px=R(w),py=-20,a=R(2.2,.9);x.beginPath();x.moveTo(px,py);while(py<h&&px>-30&&px<w+30){a+=R(.5,-.5);a=Math.max(.3,Math.min(2.8,a));px+=Math.cos(a)*22;py+=Math.sin(a)*22;x.lineTo(px,py)}x.strokeStyle=v%4==0?'rgba(184,137,47,.075)':'rgba(130,125,115,.045)';x.lineWidth=R(1.3,.35);x.stroke()}}
+function marble(c){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle='#0a0a09';x.fillRect(0,0,w,h);
+ for(let i=0;i<7;i++){const g=x.createRadialGradient(R(w),R(h),0,R(w),R(h),R(h*.52,110));g.addColorStop(0,i%2?'rgba(201,162,75,.09)':'rgba(46,139,110,.065)');g.addColorStop(1,'rgba(10,10,9,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
+ for(let v=0;v<8;v++){let px=R(w),py=-20,a=R(2.2,.9);x.beginPath();x.moveTo(px,py);while(py<h&&px>-30&&px<w+30){a+=R(.5,-.5);a=Math.max(.3,Math.min(2.8,a));px+=Math.cos(a)*22;py+=Math.sin(a)*22;x.lineTo(px,py)}x.strokeStyle=v%4==0?'rgba(201,162,75,.11)':'rgba(228,197,120,.05)';x.lineWidth=R(1.3,.35);x.stroke()}}
 
 /* ---------- royal opening screen ---------- */
 function buildOpenMotes(){
@@ -296,15 +297,15 @@ const FUN=[{paint:scWed,ico:'<path class="flick" d="M20 3C31 17 33 25 28 31C23 3
 function funCard(f){const el=document.createElement('article');el.className='fc';const w=268,h=462;
  let[s,x]=cv(w,232);f.paint(x,w,232);const soft=soften(s,1.7);soft.className='sc';soft.setAttribute('aria-hidden','true');
  const fade=soft.getContext('2d'),g=fade.createLinearGradient(0,soft.height*.62,0,soft.height);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');fade.globalCompositeOperation='destination-out';fade.fillStyle=g;fade.fillRect(0,0,soft.width,soft.height);
- const[fr,fx]=cv(w,h,1);fx.fillStyle='#fbf7ee';fx.fillRect(0,0,w,h);fx.drawImage(soft,0,0,w,232);fx.fillStyle='#0b5d4b';fx.font='700 36px "Cormorant Garamond",SerifFB,serif';fx.textAlign='center';fx.fillText(tr('festName'),w/2,296);
- const frost=soften(fr,9),o=frost.getContext('2d');o.fillStyle='rgba(251,247,238,.28)';o.fillRect(0,0,w,h);frost.className='frost';frost.setAttribute('aria-hidden','true');
- el.innerHTML=`<div class="shape" style="clip-path:path('${archPath(w,h,88)}');-webkit-clip-path:path('${archPath(w,h,88)}')"><div class="body"><div class="ico"><svg aria-hidden="true" viewBox="0 0 40 40">${f.ico}</svg></div><h3>${tr('festName')}</h3><div class="details"><div><b>${tr('festDate')}</b></div><div>${tr('festTime')}</div><div>${tr('festVenue')}</div></div></div></div><svg aria-hidden="true" class="edge">${edge(w,h,88,'#0b5d4b')}</svg>`;
+ const[fr,fx]=cv(w,h,1);fx.fillStyle='#12110d';fx.fillRect(0,0,w,h);fx.drawImage(soft,0,0,w,232);fx.fillStyle='#e4c578';fx.font='700 36px "Cormorant Garamond",SerifFB,serif';fx.textAlign='center';fx.fillText(tr('festName'),w/2,296);
+ const frost=soften(fr,9),o=frost.getContext('2d');o.fillStyle='rgba(12,11,9,.42)';o.fillRect(0,0,w,h);frost.className='frost';frost.setAttribute('aria-hidden','true');
+ el.innerHTML=`<div class="shape" style="clip-path:path('${archPath(w,h,88)}');-webkit-clip-path:path('${archPath(w,h,88)}')"><div class="body"><div class="ico"><svg aria-hidden="true" viewBox="0 0 40 40">${f.ico}</svg></div><h3>${tr('festName')}</h3><div class="details"><div><b>${tr('festDate')}</b></div><div>${tr('festTime')}</div><div>${tr('festVenue')}</div></div></div></div><svg aria-hidden="true" class="edge">${edge(w,h,88,'#0d4a3a')}</svg>`;
  const sh=el.querySelector('.shape');sh.prepend(soft);sh.appendChild(frost);return el}
 
 function photoCard(item,i){
  const el=document.createElement('figure');el.className='ph';el.dataset.idx=i;const d=archPath(250,360,86);
  const cap=tr(item.captionKey),alt=tr(item.altKey);
- el.innerHTML=`<button type="button" class="ph-btn" aria-label="${fmt(tr('viewFullAria'),{i:i+1,cap})}"><div class="shape loading" style="clip-path:path('${d}');-webkit-clip-path:path('${d}')"><picture><source type="image/webp" srcset="${item.src500} 500w, ${item.srcFull} 900w" sizes="250px"><img src="${item.fallback}" alt="${alt}" width="250" height="360" loading="lazy" decoding="async" draggable="false"></picture><div class="frost" style="background:rgba(251,247,238,.62)" aria-hidden="true"></div></div><svg aria-hidden="true" class="edge">${edge(250,360,86,'#b8892f')}</svg></button><figcaption>${cap}</figcaption>`;
+ el.innerHTML=`<button type="button" class="ph-btn" aria-label="${fmt(tr('viewFullAria'),{i:i+1,cap})}"><div class="shape loading" style="clip-path:path('${d}');-webkit-clip-path:path('${d}')"><picture><source type="image/webp" srcset="${item.src500} 500w, ${item.srcFull} 900w" sizes="250px"><img src="${item.fallback}" alt="${alt}" width="250" height="360" loading="lazy" decoding="async" draggable="false"></picture><div class="frost" style="background:rgba(12,11,9,.58)" aria-hidden="true"></div></div><svg aria-hidden="true" class="edge">${edge(250,360,86,'#c9a24b')}</svg></button><figcaption>${cap}</figcaption>`;
  const img=el.querySelector('img'),sh=el.querySelector('.shape'),btn=el.querySelector('.ph-btn');
  if(img.complete&&img.naturalWidth>0)sh.classList.remove('loading');
  else{img.addEventListener('load',()=>sh.classList.remove('loading'),{once:true});img.addEventListener('error',()=>sh.classList.remove('loading'),{once:true})}
@@ -467,16 +468,16 @@ async function downloadPoster(){
  btn.disabled=true;btn.textContent=tr('posterCreating');
  try{
   const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#fdfaf2');bg.addColorStop(.5,'#fbf7ee');bg.addColorStop(1,'#f2e9d6');x.fillStyle=bg;x.fillRect(0,0,W,H);
-  x.strokeStyle='#0b5d4b';x.lineWidth=16;x.strokeRect(36,36,W-72,H-72);
-  x.strokeStyle='#b8892f';x.lineWidth=4;x.strokeRect(58,58,W-116,H-116);
+  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0f0e0b');bg.addColorStop(.5,'#0a0a09');bg.addColorStop(1,'#091713');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.strokeStyle='#c9a24b';x.lineWidth=14;x.strokeRect(36,36,W-72,H-72);
+  x.strokeStyle='#0d4a3a';x.lineWidth=4;x.strokeRect(58,58,W-116,H-116);
   const sp=spray(220,true);
   [[58,58,0],[W-58,58,90],[W-58,H-58,180],[58,H-58,270]].forEach(([px,py,ang])=>{x.save();x.translate(px,py);x.rotate(ang*Math.PI/180);x.drawImage(sp,0,0,220,220);x.restore()});
-  x.textAlign='center';x.fillStyle='#80601f';x.font='700 28px Lato,LatoFB,sans-serif';x.fillText('TWO FAMILIES, ONE BEAUTIFUL UNION',W/2,190);
-  x.fillStyle='#0b5d4b';x.font='700 98px "Cormorant Garamond",SerifFB,serif';x.fillText('Neha Jasud',W/2,318);
-  x.fillStyle='#8c651d';x.font='italic 500 68px "Cormorant Garamond",SerifFB,serif';x.fillText('&',W/2,390);
-  x.fillStyle='#0b5d4b';x.font='700 98px "Cormorant Garamond",SerifFB,serif';x.fillText('Vikram Mahale',W/2,478);
-  x.fillStyle='#4d3f2b';x.font='italic 500 32px "Cormorant Garamond",SerifFB,serif';
+  x.textAlign='center';x.fillStyle='#c8bfa9';x.font='700 28px Lato,LatoFB,sans-serif';x.fillText('TWO FAMILIES, ONE BEAUTIFUL UNION',W/2,190);
+  x.fillStyle='#e4c578';x.font='700 98px "Cormorant Garamond",SerifFB,serif';x.fillText('Neha Jasud',W/2,318);
+  x.fillStyle='#c9a24b';x.font='italic 500 68px "Cormorant Garamond",SerifFB,serif';x.fillText('&',W/2,390);
+  x.fillStyle='#e4c578';x.font='700 98px "Cormorant Garamond",SerifFB,serif';x.fillText('Vikram Mahale',W/2,478);
+  x.fillStyle='#f5efe0';x.font='italic 500 32px "Cormorant Garamond",SerifFB,serif';
   x.fillText('Neha · Daughter of Vitthal & Meera Jasud',W/2,542);
   x.fillText('Vikram · Son of Vilas & Manisha Mahale',W/2,588);
   const im=await loadImage(GALLERY[0].srcFull)||await loadImage(GALLERY[0].fallback);
@@ -487,19 +488,19 @@ async function downloadPoster(){
    const scale=Math.max(pw/im.width,ph/im.height),sw=pw/scale,sh=ph/scale;
    x.drawImage(im,(im.width-sw)/2,(im.height-sh)/4,sw,sh,0,0,pw,ph);
    x.restore();
-   x.save();x.translate(px,py);x.strokeStyle='#b8892f';x.lineWidth=8;x.stroke(p);x.strokeStyle='#0b5d4b';x.lineWidth=2;x.stroke(p);x.restore();
+   x.save();x.translate(px,py);x.strokeStyle='#c9a24b';x.lineWidth=8;x.stroke(p);x.strokeStyle='#2e8b6e';x.lineWidth=2;x.stroke(p);x.restore();
   }
-  x.fillStyle='#0b5d4b';x.font='700 48px "Cormorant Garamond",SerifFB,serif';x.fillText('Sunday, 24 January 2027',W/2,1455);
-  x.fillStyle='#8c651d';x.font='700 34px Lato,LatoFB,sans-serif';x.fillText('PHERAS · 3:00 PM IST',W/2,1508);
-  x.fillStyle='#3a3127';x.font='600 40px "Cormorant Garamond",SerifFB,serif';x.fillText('Mayur Lawns, Shirur',W/2,1566);
+  x.fillStyle='#e4c578';x.font='700 48px "Cormorant Garamond",SerifFB,serif';x.fillText('Sunday, 24 January 2027',W/2,1455);
+  x.fillStyle='#c9a24b';x.font='700 34px Lato,LatoFB,sans-serif';x.fillText('PHERAS · 3:00 PM IST',W/2,1508);
+  x.fillStyle='#f5efe0';x.font='600 40px "Cormorant Garamond",SerifFB,serif';x.fillText('Mayur Lawns, Shirur',W/2,1566);
   const qr=await loadImage('assets/icons/invite-qr.png');
   if(qr){
    const qs=190,qx=(W-qs)/2,qy=1608;
-   x.fillStyle='#fffdf8';x.fillRect(qx-10,qy-10,qs+20,qs+20);
-   x.strokeStyle='#b8892f';x.lineWidth=3;x.strokeRect(qx-10,qy-10,qs+20,qs+20);
+   x.fillStyle='#faf6ec';x.fillRect(qx-10,qy-10,qs+20,qs+20);
+   x.strokeStyle='#c9a24b';x.lineWidth=3;x.strokeRect(qx-10,qy-10,qs+20,qs+20);
    x.drawImage(qr,qx,qy,qs,qs);
   }
-  x.fillStyle='#6d5a36';x.font='400 22px Lato,LatoFB,sans-serif';x.fillText('With love, the Jasud & Mahale families',W/2,1842);
+  x.fillStyle='#c8bfa9';x.font='400 22px Lato,LatoFB,sans-serif';x.fillText('With love, the Jasud & Mahale families',W/2,1842);
   const url=c.toDataURL('image/png');
   const a=document.createElement('a');a.href=url;a.download='neha-vikram-wedding-poster.png';document.body.appendChild(a);a.click();a.remove();
   showMsg(msgEl,tr('posterDone'));announce(tr('posterDone'));
@@ -684,8 +685,65 @@ function initRoyalFusion(){
  reduceMotion.addEventListener('change',()=>{if(reduceMotion.matches)host.textContent=''});
 }
 
+/* ---------- ambient background video controller ---------- */
+function initVideoBg(){
+ const wrap=$('#videoBg'),vid=$('#shivaVideo');
+ if(!wrap||!vid)return;
+ const saveData=navigator.connection&&navigator.connection.saveData;
+ const syncVideo=()=>{
+  if(reduceMotion.matches||saveData){
+   wrap.classList.add('video-static');
+   wrap.classList.remove('video-ready');
+   try{vid.pause()}catch(_){}
+   return;
+  }
+  wrap.classList.remove('video-static');
+  if(document.hidden){
+   try{vid.pause()}catch(_){}
+   return;
+  }
+  vid.muted=true;
+  vid.playsInline=true;
+  vid.loop=true;
+  const p=vid.play();
+  if(p&&typeof p.catch==='function')p.catch(()=>{});
+ };
+ vid.addEventListener('canplay',()=>{if(!reduceMotion.matches&&!saveData)wrap.classList.add('video-ready')});
+ vid.addEventListener('playing',()=>{if(!reduceMotion.matches&&!saveData)wrap.classList.add('video-ready')});
+ vid.addEventListener('error',()=>{wrap.classList.remove('video-ready')},true);
+ const srcEl=vid.querySelector('source');
+ if(srcEl)srcEl.addEventListener('error',()=>{wrap.classList.remove('video-ready')});
+ document.addEventListener('visibilitychange',syncVideo);
+ reduceMotion.addEventListener('change',syncVideo);
+ syncVideo();
+}
+
+/* ---------- Light / Dark theme controller ---------- */
+const THEME_KEY='nv_theme';
+function readSavedTheme(){try{const v=localStorage.getItem(THEME_KEY);if(v==='light'||v==='dark')return v}catch(_){}return 'dark'}
+let theme=readSavedTheme();
+function syncThemeBtns(){
+ const isLight=theme==='light';
+ const lbl=isLight?tr('themeToDark'):tr('themeToLight');
+ $$('.theme-btn').forEach(b=>{b.setAttribute('aria-pressed',isLight?'true':'false');b.setAttribute('aria-label',lbl);b.title=lbl});
+}
+function setTheme(next,silent=false){
+ if(next!=='light'&&next!=='dark')return;
+ theme=next;
+ document.documentElement.dataset.theme=theme;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.setAttribute('content',theme==='light'?'#fbf7ee':'#0a0a09');
+ try{localStorage.setItem(THEME_KEY,theme)}catch(_){}
+ syncThemeBtns();
+ if(!silent)announce(theme==='light'?tr('themeAnnounceLight'):tr('themeAnnounceDark'));
+}
+function initTheme(){
+ setTheme(theme,true);
+ $$('.theme-btn').forEach(b=>b.addEventListener('click',()=>setTheme(theme==='dark'?'light':'dark')));
+}
+
 function init(){
- marbleC();buildOpen();makePetals();buildMotes();initRoyalFusion();initLightbox();initNav();initGalleryToggle();
+ initTheme();initVideoBg();marbleC();buildOpen();makePetals();buildMotes();initRoyalFusion();initLightbox();initNav();initGalleryToggle();
  $$('.lang-btn').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
  setLang(lang,true);
  $('#envTrigger').addEventListener('click',openBox);

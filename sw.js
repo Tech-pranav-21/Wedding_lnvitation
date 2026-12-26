@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'neha-vikram-wedding-v5';
+const CACHE_VERSION = 'neha-vikram-wedding-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
   './assets/icons/opening/corner-filigree.svg',
   './assets/images/couple-1-500.webp',
   './assets/images/couple-2-500.webp',
+  './assets/images/shiva-parvati-poster.jpg',
   './assets/images/og-preview.png',
   './assets/calendar/neha-vikram-wedding.ics'
 ];
@@ -45,6 +46,12 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Bypass video files and HTTP Range requests so streaming works reliably
+  // without precaching or bloating offline storage.
+  if (req.headers.has('range') || url.pathname.includes('/assets/videos/') || /\.(mp4|webm|ogg)$/i.test(url.pathname)) {
+    return;
+  }
 
   // Network-first for HTML navigations so deployments update immediately online.
   if (req.mode === 'navigate') {

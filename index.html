@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Neha &amp; Vikram Wedding Invitation</title>
 <meta name="description" content="Two families, one beautiful union. Join Neha Jasud and Vikram Mahale on Sunday, 24 January 2027 · Pheras at 3:00 PM IST · Mayur Lawns, Shirur.">
-<meta name="theme-color" content="#0b5d4b">
+<meta name="theme-color" content="#0a0a09">
 <link rel="canonical" href="https://tech-pranav-21.github.io/Wedding_lnvitation/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Neha &amp; Vikram Wedding Invitation">
@@ -26,9 +26,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lato:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Serif+Devanagari:wght@500;700&display=swap">
 <link rel="stylesheet" href="assets/css/styles.css">
-<noscript><style>body.locked{overflow:auto;height:auto}#open,#langFloat{display:none}.rv{opacity:1;transform:none}.name .ch{opacity:1}</style></noscript>
+<noscript><style>body.locked{overflow:auto;height:auto}#open,#langFloat,#themeFloat{display:none}.rv{opacity:1;transform:none}.name .ch{opacity:1}</style></noscript>
 </head>
 <body class="locked">
+<!-- Ambient Divine Shiva-Parvati Living Background (Dark & Light Modes) -->
+<div id="videoBg" aria-hidden="true">
+ <img class="bg-poster" src="assets/images/shiva-parvati-poster.jpg" alt="" decoding="async">
+ <video id="shivaVideo" class="bg-video" muted loop playsinline autoplay preload="metadata" disablepictureinpicture disableremoteplayback poster="assets/images/shiva-parvati-poster.jpg">
+  <source src="assets/videos/gemini_generated_video_a5d755a4.mp4" type="video/mp4">
+ </video>
+ <div class="divine-glow"></div>
+ <div class="video-overlay"></div>
+</div>
 <!-- Shared inline SVG motif sprite -->
 <svg id="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
  <defs>
@@ -62,7 +71,11 @@
 <div id="status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="netBadge" role="status" aria-live="polite" hidden data-i18n="netOffline">Offline mode — showing saved invitation</div>
 
-<!-- Floating language switch on opening overlay (sibling to #open so buttons are never nested) -->
+<!-- Floating theme & language controls on opening overlay (siblings to #open) -->
+<button type="button" id="themeFloat" class="theme-btn" aria-pressed="false" aria-label="Switch to light mode">
+ <svg class="ico-sun" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+ <svg class="ico-moon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>
+</button>
 <div id="langFloat" class="lang-switch" role="group" data-i18n-aria="langToggleLabel" aria-label="Language selection">
  <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true">EN</button>
  <button type="button" class="lang-btn" data-lang="mr" aria-pressed="false">मराठी</button>
@@ -82,6 +95,10 @@
    <a href="#share" data-nav="share" data-i18n="navShare">Share</a>
   </div>
   <div class="nav-actions">
+   <button type="button" id="themeNav" class="theme-btn nav-theme" aria-pressed="false" aria-label="Switch to light mode">
+    <svg class="ico-sun" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    <svg class="ico-moon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>
+   </button>
    <div class="lang-switch" role="group" data-i18n-aria="langToggleLabel" aria-label="Language selection">
     <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true">EN</button>
     <button type="button" class="lang-btn" data-lang="mr" aria-pressed="false">मराठी</button>
@@ -220,7 +237,7 @@
   <div id="archClip"><img id="heroBg" width="500" height="750" alt=""><div id="veil"></div></div>
   <svg id="archLine" aria-hidden="true"></svg>
   <div id="heroTxt">
-   <div id="medal" class="rv h" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 100 100"><g fill="#fbf4e2" stroke="#b8892f" stroke-width="1.6"><rect x="17" y="17" width="66" height="66"/><rect x="17" y="17" width="66" height="66" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="33"/></g><circle cx="50" cy="50" r="30" fill="none" stroke="#0b5d4b" stroke-width=".8" stroke-dasharray="1.5 2.5"/></svg><div class="gsvg"><svg aria-hidden="true"><use href="#ganesha"/></svg></div></div>
+   <div id="medal" class="rv h" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 100 100"><g fill="#12110d" stroke="#c9a24b" stroke-width="1.6"><rect x="17" y="17" width="66" height="66"/><rect x="17" y="17" width="66" height="66" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="33"/></g><circle cx="50" cy="50" r="30" fill="none" stroke="#2e8b6e" stroke-width=".9" stroke-dasharray="1.5 2.5"/></svg><div class="gsvg"><svg aria-hidden="true"><use href="#ganesha"/></svg></div></div>
    <p class="tf rv h" data-i18n="heroTogether">Together with their families</p>
    <h1 class="couple" id="heroTitle" tabindex="-1" aria-label="Neha Jasud and Vikram Mahale">
     <span class="name" id="n1" data-n="Neha Jasud">Neha Jasud</span>
@@ -234,7 +251,7 @@
    <p class="when rv h" id="when" data-i18n="heroWhen">SUNDAY · 24 JANUARY 2027 · SHIRUR</p>
   </div>
  </div>
- <button type="button" id="down" class="rv h" data-i18n-aria="scrollDownAria" aria-label="Scroll to Save the Date"><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="#0b5d4b" stroke-width="2.4" stroke-linecap="round"><path d="M11 10l9 9 9-9M11 21l9 9 9-9"/></svg></button>
+ <button type="button" id="down" class="rv h" data-i18n-aria="scrollDownAria" aria-label="Scroll to Save the Date"><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="#e4c578" stroke-width="2.4" stroke-linecap="round"><path d="M11 10l9 9 9-9M11 21l9 9 9-9"/></svg></button>
 </section>
 
 <div class="orn" aria-hidden="true"><span></span><svg width="64" height="20"><use href="#orn-lotus"/></svg><span></span></div>
@@ -302,15 +319,16 @@
  <a id="mapw" target="_blank" rel="noopener" href="https://maps.app.goo.gl/qRZF8fd45LbWdH5J7">
  <span class="sr-only" data-i18n="mapAria">Open Mayur Lawns, Shirur in Google Maps</span>
  <svg aria-hidden="true" role="presentation" focusable="false" viewBox="0 0 340 330">
-  <defs><pattern id="arb" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M17 0Q22 12 34 17Q22 22 17 34Q12 22 0 17Q12 12 17 0Z" fill="none" stroke="#d9c48d" stroke-width=".8"/><circle cx="17" cy="17" r="2" fill="none" stroke="#d9c48d" stroke-width=".8"/></pattern></defs>
+  <defs><pattern id="arb" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M17 0Q22 12 34 17Q22 22 17 34Q12 22 0 17Q12 12 17 0Z" fill="none" stroke="#3a301d" stroke-width=".8"/><circle cx="17" cy="17" r="2" fill="none" stroke="#4a3c22" stroke-width=".8"/></pattern></defs>
+  <rect width="340" height="330" fill="#12110e"/>
   <rect width="340" height="330" fill="url(#arb)"/>
-  <g fill="none" stroke="#e8d9b2" stroke-width="14" stroke-linecap="round"><path d="M-10 250C90 230 120 290 200 262S300 180 360 196"/><path d="M70 -10C60 90 130 130 110 210S70 300 80 340"/><path d="M-10 120C90 140 190 70 360 100"/></g>
-  <g fill="#cfe0d2" stroke="#0b5d4b"><path d="M250 250q18-34 36 0q-18 14-36 0zM30 60q14-30 28 0q-14 12-28 0zM280 40q14-30 28 0q-14 12-28 0z"/></g>
-  <path id="route" d="M46 290C90 250 150 285 178 235S150 170 188 126" fill="none" stroke="#0b5d4b" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="46" cy="290" r="8" fill="#d8a7a0" stroke="#0b5d4b" stroke-width="3"/><text id="mapYou" x="62" y="308" font-size="14" fill="#6d5a36" font-family="Lato,LatoFB,Noto Sans Devanagari,sans-serif">You</text>
-  <g id="pin" style="translate:-44px 0"><path d="M232 66v12M216 92q16-22 32 0zM219 92h26l-4 26h-18zM224 118h16l-8 10z" fill="#d9ad4c" stroke="#7d5612" stroke-width="2"/><ellipse cx="232" cy="105" rx="7" ry="10" fill="#fff4bd"/></g>
-  <g text-anchor="middle" transform="translate(-44 0)" fill="#0b5d4b" font-family="Cormorant Garamond,SerifFB,Noto Serif Devanagari,serif" font-weight="700"><text id="mapVenue" x="232" y="48" font-size="24">Mayur Lawns</text><text id="mapCity" x="282" y="112" font-size="17">Shirur</text></g>
-  <text id="mapNote" x="330" y="320" text-anchor="end" font-size="10" fill="#6d5a36" font-family="Lato,LatoFB,Noto Sans Devanagari,sans-serif">Illustration, not to scale</text>
+  <g fill="none" stroke="#252017" stroke-width="14" stroke-linecap="round"><path d="M-10 250C90 230 120 290 200 262S300 180 360 196"/><path d="M70 -10C60 90 130 130 110 210S70 300 80 340"/><path d="M-10 120C90 140 190 70 360 100"/></g>
+  <g fill="#12382c" stroke="#2e8b6e" stroke-width="1.2"><path d="M250 250q18-34 36 0q-18 14-36 0zM30 60q14-30 28 0q-14 12-28 0zM280 40q14-30 28 0q-14 12-28 0z"/></g>
+  <path id="route" d="M46 290C90 250 150 285 178 235S150 170 188 126" fill="none" stroke="#c9a24b" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="46" cy="290" r="8" fill="#d8a7a0" stroke="#e4c578" stroke-width="2.5"/><text id="mapYou" x="62" y="308" font-size="14" fill="#d9ceb4" font-family="Lato,LatoFB,Noto Sans Devanagari,sans-serif">You</text>
+  <g id="pin" style="translate:-44px 0"><path d="M232 66v12M216 92q16-22 32 0zM219 92h26l-4 26h-18zM224 118h16l-8 10z" fill="#c9a24b" stroke="#6e4f16" stroke-width="2"/><ellipse cx="232" cy="105" rx="7" ry="10" fill="#fff4bd"/></g>
+  <g text-anchor="middle" transform="translate(-44 0)" fill="#e4c578" font-family="Cormorant Garamond,SerifFB,Noto Serif Devanagari,serif" font-weight="700"><text id="mapVenue" x="232" y="48" font-size="24">Mayur Lawns</text><text id="mapCity" x="282" y="112" font-size="17" fill="#f5efe0">Shirur</text></g>
+  <text id="mapNote" x="330" y="320" text-anchor="end" font-size="10" fill="#c8bfa9" font-family="Lato,LatoFB,Noto Sans Devanagari,sans-serif">Illustration, not to scale</text>
  </svg></a>
  <p id="addr" data-i18n="addrText">Mayur Lawns, Shirur</p>
  <p id="venueMeta" data-i18n="venueMeta">Sunday, 24 January 2027 · Pheras · 3:00 PM IST</p>
